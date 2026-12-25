@@ -1,0 +1,525 @@
+import { useEffect, useRef, useState } from 'react'
+import { Radio, Sparkles, ShieldCheck } from 'lucide-react'
+import { api } from '../api.js'
+import { soundFx } from '../utils/soundFx.js'
+import VoiceOrb from './VoiceOrb.jsx'
+import AudioPlayerPro from './AudioPlayerPro.jsx'
+import ConfirmCard from './ConfirmCard.jsx'
+
+const LANGS = [
+  { id: 'hi-IN', label: 'हिन्दी' },
+  { id: 'mr-IN', label: 'मराठी' },
+  { id: 'en-IN', label: 'English' }
+]
+
+function formatTimer(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0')
+  const s = String(sec % 60).padStart(2, '0')
+  return `${m}:${s}`
+}
+
+export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
+  const [lang, setLang] = useState('hi-IN')
+  const [text, setText] = useState('')
+  const [micMode, setMicMode] = useState('saaras')
+  const [listening, setListening] = useState(false)
+  const [speakingNow, setSpeakingNow] = useState(false)
+  const [correctionMode, setCorrectionMode] = useState(false)
+  const [draft, setDraft] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(null)
+  const [message, setMessage] = useState(null)
+  const [sttTelemetry, setSttTelemetry] = useState(null)
+  const [ttsResult, setTtsResult] = useState(null)
+  const [ttsBusy, setTtsBusy] = useState(false)
+  const [seconds, setSeconds] = useState(0)
+  const [aiMode, setAiMode] = useState(true)
+  const [analyserNode, setAnalyserNode] = useState(null)
+  const [beneficiaries, setBeneficiaries] = useState([])
+
+  const recognition = useRef(null)
+  const mediaRecorderRef = useRef(null)
+  const mediaStreamRef = useRef(null)
+  const audioCtxRef = useRef(null)
+  const chunksRef = useRef([])
+  const pending = useRef(null)
+  const timerRef = useRef(null)
+  const accumulated = useRef('')
+  const silenceTimer = useRef(null)
+  const finalized = useRef(false)
+
+  const refreshRoster = () => {
+    api.beneficiaries().then(setBeneficiaries).catch(() => {})
+  }
+
+  useEffect(() => { refreshRoster() }, [])
+
+  useEffect(() => {
+    const canRecord = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+    if (config?.cloudSpeechEnabled && canRecord) setMicMode('saaras')
+    else setMicMode('browser')
+  }, [config?.cloudSpeechEnabled])
+
+  // Pure recording timer (React.StrictMode safe)
+  useEffect(() => {
+    if (listening) {
+      setSeconds(0)
+      timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000)
+    } else {
+      clearInterval(timerRef.current)
+    }
+    return () => clearInterval(timerRef.current)
+  }, [listening])
+
+  // Auto-stop Saaras v4 recording at 28s to stay inside REST 30s limit
+  useEffect(() => {
+    if (listening && micMode === 'saaras' && seconds >= 28) {
+      stopListening()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds, listening, micMode])
+
+  useEffect(() => {
+    return () => {
+      cleanupAudioCapture()
+      clearInterval(timerRef.current)
+      if (silenceTimer.current) clearTimeout(silenceTimer.current)
+    }
+  }, [])
+
+  const cleanupAudioCapture = () => {
+    try { mediaStreamRef.current?.getTracks().forEach((t) => t.stop()) } catch { /* ignore */ }
+    mediaStreamRef.current = null
+    try { audioCtxRef.current?.close() } catch { /* ignore */ }
+    audioCtxRef.current = null
+    setAnalyserNode(null)
+  }
+
+  const startSaarasRecording = async (forCorrection = false) => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setMessage('MediaRecorder is browser mein available nahi hai. Browser mic ya typing use kijiye.')
+      setMicMode('browser')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaStreamRef.current = stream
+
+      const AC = window.AudioContext || window.webkitAudioContext
+      if (AC) {
+        const ac = new AC()
+        audioCtxRef.current = ac
+        const src = ac.createMediaStreamSource(stream)
+        const analyser = ac.createAnalyser()
+        analyser.fftSize = 128
+        analyser.smoothingTimeConstant = 0.78
+        src.connect(analyser)
+        setAnalyserNode(analyser)
+      }
+
+      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : ''
+
+      const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream)
+      chunksRef.current = []
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunksRef.current.push(e.data) }
+      recorder.onstop = async () => {
+        cleanupAudioCapture()
+        setListening(false)
+        soundFx.recordStop()
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        if (blob.size < 250) {
+          setMessage('Awaaz bahut chhoti thi. Dobara clear boliye.')
+          return
+        }
+        setBusy(true)
+        setMessage(null)
+        try {
+          const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : 'webm'
+          const res = await api.transcribeAudio(blob, `asha-visit.${ext}`, lang)
+          setSttTelemetry(res)
+          if (res?.ok && res.transcript) {
+            soundFx.aiReady()
+            if (forCorrection) {
+              await submitCorrection(res.transcript)
+            } else {
+              setText(res.transcript)
+              await submit(res.transcript)
+            }
+          } else {
+            soundFx.errorSoft()
+            setMessage(res?.message || 'Saaras v4 transcription fail hua. Browser mic ya text try kijiye.')
+          }
+        } catch (e) {
+          soundFx.errorSoft()
+          setMessage('Saaras v4 se sampark nahi ho paya: ' + e.message)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      mediaRecorderRef.current = recorder
+      setMessage(null)
+      setListening(true)
+      soundFx.recordStart()
+      recorder.start(250)
+    } catch {
+      cleanupAudioCapture()
+      soundFx.errorSoft()
+      setMessage('Mic ki anumati nahi mili. Browser settings mein microphone allow kijiye.')
+    }
+  }
+
+  const startBrowserListening = (forCorrection = false) => {
+    const Recog = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recog) {
+      setMessage('Is browser mein browser-mic nahi chalta. Saaras v4 mic ya neeche likh kar bhejiye.')
+      return
+    }
+    const r = new Recog()
+    r.lang = lang
+    r.continuous = true
+    r.interimResults = true
+    r.maxAlternatives = 1
+    accumulated.current = ''
+    finalized.current = false
+
+    const finish = () => {
+      if (finalized.current) return
+      finalized.current = true
+      if (silenceTimer.current) clearTimeout(silenceTimer.current)
+      const heard = accumulated.current.trim()
+      try { r.stop() } catch { /* ignore */ }
+      setListening(false)
+      soundFx.recordStop()
+      if (!heard) {
+        setMessage('Kuch sunai nahi diya. Dobara boliye ya likh dijiye.')
+        return
+      }
+      if (forCorrection) submitCorrection(heard)
+      else { setText(heard); submit(heard) }
+    }
+
+    r.onresult = (e) => {
+      let chunk = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) chunk += e.results[i][0].transcript
+      }
+      if (chunk) accumulated.current = (accumulated.current + ' ' + chunk).trim()
+      if (silenceTimer.current) clearTimeout(silenceTimer.current)
+      silenceTimer.current = setTimeout(finish, 2200)
+    }
+    r.onerror = (e) => {
+      if (e.error === 'no-speech') return
+      finalized.current = true
+      setListening(false)
+      setCorrectionMode(false)
+      soundFx.errorSoft()
+      setMessage(e.error === 'not-allowed'
+        ? 'Mic ki anumati nahi mili. Browser mein mic allow kijiye.'
+        : 'Mic se awaaz nahi aayi. Dobara dabaiye ya likh dijiye.')
+    }
+    r.onend = () => {
+      setListening(false)
+      if (!finalized.current) finish()
+    }
+
+    recognition.current = r
+    setMessage(null)
+    setListening(true)
+    soundFx.recordStart()
+    r.start()
+  }
+
+  const startListening = (forCorrection = false) => {
+    if (micMode === 'saaras' && config?.cloudSpeechEnabled) startSaarasRecording(forCorrection)
+    else startBrowserListening(forCorrection)
+  }
+
+  const stopListening = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop()
+      mediaRecorderRef.current = null
+      return
+    }
+    if (silenceTimer.current) clearTimeout(silenceTimer.current)
+    finalized.current = true
+    const heard = accumulated.current.trim()
+    try { recognition.current?.stop() } catch { /* ignore */ }
+    setListening(false)
+    soundFx.recordStop()
+    if (heard) {
+      if (correctionMode) submitCorrection(heard)
+      else { setText(heard); submit(heard) }
+    }
+  }
+
+  const generateReadBack = async (sentence) => {
+    if (!sentence) return
+    if (config?.voiceEnabled) {
+      setTtsBusy(true)
+      setSpeakingNow(true)
+      try {
+        const res = await api.speak({
+          text: sentence,
+          languageCode: lang,
+          speaker: config?.voiceSpeaker || 'roopa_hi_companion'
+        })
+        setTtsResult(res)
+        if (res?.ok) { soundFx.aiReady(); return }
+        soundFx.errorSoft()
+      } catch (e) {
+        setTtsResult({ ok: false, errorCode: 'NETWORK_ERROR', error: e.message })
+      } finally {
+        setTtsBusy(false)
+        setSpeakingNow(false)
+      }
+      return
+    }
+
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      setSpeakingNow(true)
+      const u = new SpeechSynthesisUtterance(sentence)
+      u.lang = lang
+      u.rate = 0.95
+      u.onend = () => setSpeakingNow(false)
+      u.onerror = () => setSpeakingNow(false)
+      window.speechSynthesis.cancel()
+      window.speechSynthesis.speak(u)
+    }
+  }
+
+  const submit = async (value, useSarvam = false) => {
+    const sentence = (value ?? text).trim()
+    if (!sentence) return
+    setBusy(true)
+    setSaved(null)
+    setTtsResult(null)
+    try {
+      const wantSarvam = useSarvam || (aiMode && config?.sarvamEnabled)
+      const d = await api.parse(sentence, lang, wantSarvam)
+
+      if (d.intent === 'CONFIRM_YES' && pending.current) {
+        await save(pending.current)
+        return
+      }
+      if (d.intent === 'CONFIRM_NO' && pending.current) {
+        pending.current = null
+        setDraft(null)
+        setText('')
+        setMessage('Draft cancelled. Speak or enter the next visit.')
+        return
+      }
+      if (d.intent?.startsWith('CONFIRM')) {
+        setMessage('Please speak the visit details first, then confirm.')
+        return
+      }
+
+      setDraft(d)
+      pending.current = d
+      const spokenLine = (lang === 'hi-IN' && d.readBackDevanagari) ? d.readBackDevanagari : d.readBack
+      await generateReadBack(spokenLine)
+    } catch {
+      soundFx.errorSoft()
+      setMessage('Server ne jawab nahi diya. Backend chalu hai? Dobara koshish kijiye.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitCorrection = async (correctionText) => {
+    setCorrectionMode(false)
+    if (!pending.current) return
+    setBusy(true)
+    try {
+      const updated = await api.correct(pending.current, correctionText)
+      setDraft(updated)
+      pending.current = updated
+      const spokenLine = (lang === 'hi-IN' && updated.readBackDevanagari) ? updated.readBackDevanagari : updated.readBack
+      await generateReadBack(spokenLine)
+    } catch {
+      soundFx.errorSoft()
+      setMessage('Correction apply nahi hui. Dobara boliye.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const startCorrection = () => {
+    setCorrectionMode(true)
+    startListening(true)
+  }
+
+  const save = async (toSave) => {
+    setBusy(true)
+    try {
+      const visit = await api.save(toSave)
+      soundFx.confirmSuccess()
+      setSaved(visit)
+      setDraft(null)
+      pending.current = null
+      setText('')
+      setMessage(null)
+      refreshRoster()
+      onSaved?.()
+      await generateReadBack('आपका रिकॉर्ड डेटाबेस में सुरक्षित हो गया है। धन्यवाद।')
+    } catch {
+      soundFx.errorSoft()
+      setMessage('Record save nahi hua. Dobara koshish kijiye.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const orbState = listening
+    ? 'listening'
+    : (busy || ttsBusy)
+      ? 'processing'
+      : speakingNow
+        ? 'speaking'
+        : 'idle'
+
+  const orbLabel = listening
+    ? (correctionMode ? 'Correction rokne ke liye dabaiye' : 'Rokne ke liye dabaiye')
+    : busy
+      ? 'Saaras & 105B processing…'
+      : ttsBusy
+        ? 'Bulbul v4 Pro taiyar…'
+        : 'Bolkar record karein'
+
+  const orbSub = listening
+    ? (micMode === 'saaras'
+      ? 'Sarvam Saaras v4 recording (max 30s) — tap again when finished speaking.'
+      : 'Browser mic listening — pause 2s or tap to finish.')
+    : 'Speak any real visit in Hindi, Marathi, or Hinglish. New people and mother-child links register automatically.'
+
+  return (
+    <>
+      <VoiceOrb
+        state={orbState}
+        analyser={analyserNode}
+        timerText={listening ? `${formatTimer(seconds)}${micMode === 'saaras' ? ' / 00:30' : ''}` : ''}
+        label={orbLabel}
+        sublabel={orbSub}
+        onClick={listening ? stopListening : () => startListening(false)}
+        disabled={busy && !listening}
+      />
+
+      <div className="pill-controls">
+        <div className="row wrap" style={{ justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={micMode === 'saaras'}
+            disabled={!config?.cloudSpeechEnabled}
+            onClick={() => { soundFx.tap(); setMicMode('saaras') }}
+          >
+            <Radio size={12} style={{ marginRight: 4 }} />Saaras v4 Mic
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={micMode === 'browser'}
+            onClick={() => { soundFx.tap(); setMicMode('browser') }}
+          >
+            Browser Mic
+          </button>
+        </div>
+
+        <div className="row wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
+          {LANGS.map((l) => (
+            <button key={l.id} type="button" className="chip" aria-pressed={lang === l.id} onClick={() => { soundFx.tap(); setLang(l.id) }}>
+              {l.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={aiMode && !!config?.sarvamEnabled}
+            disabled={!config?.sarvamEnabled}
+            onClick={() => { soundFx.tap(); setAiMode((v) => !v) }}
+          >
+            <Sparkles size={12} style={{ marginRight: 4 }} />
+            {config?.sarvamEnabled ? (aiMode ? '105B ON' : '105B OFF') : '105B (no key)'}
+          </button>
+        </div>
+      </div>
+
+      {sttTelemetry?.ok && (
+        <div className="banner teal" style={{ fontSize: 12.5 }}>
+          <strong>Saaras v4 Transcript</strong> · {sttTelemetry.latencyMs}ms
+          {sttTelemetry.detectedLanguage ? ` · ${sttTelemetry.detectedLanguage}` : ''}
+          {sttTelemetry.requestId ? ` · req ${sttTelemetry.requestId}` : ''}
+        </div>
+      )}
+
+      {message && <div className="banner">{message}</div>}
+
+      {ttsResult && (
+        <div className="card">
+          <AudioPlayerPro
+            result={ttsResult}
+            title="ASHA Visit Read-Back (Bulbul v4 Pro)"
+            autoPlay={!!ttsResult.ok}
+            onRegenerate={() => {
+              const line = draft ? ((lang === 'hi-IN' && draft.readBackDevanagari) ? draft.readBackDevanagari : draft.readBack) : 'आपका रिकॉर्ड डेटाबेस में सुरक्षित हो गया है। धन्यवाद।'
+              generateReadBack(line)
+            }}
+            regenerating={ttsBusy}
+          />
+        </div>
+      )}
+
+      <div className="card">
+        <h2>Ya likh kar bhejiye</h2>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Speak above or type a real visit statement here (Hindi, Marathi, or Hinglish)…"
+        />
+        <div className="row" style={{ marginTop: 10 }}>
+          <button type="button" className="action grow" onClick={() => submit()} disabled={busy || !text.trim()}>
+            {busy ? 'Extracting with Sarvam-105B…' : 'Record banayiye'}
+          </button>
+        </div>
+      </div>
+
+      {saved && (
+        <div className="card card-teal-outline">
+          <h2>Saved to Persistent Database</h2>
+          <p className="note">
+            <strong>{saved.beneficiaryName}</strong> (#{saved.beneficiaryId}) · {saved.kind} · {saved.visitDate}
+            {saved.referred ? ' · ANM referral flagged' : ''}
+          </p>
+          <p className="note">
+            Claim codes: {saved.incentiveCodes || 'none'}. View family links on Ghar tab or claims on Hisaab tab.
+          </p>
+          <div className="ai-disclosure" style={{ marginTop: 8 }}>
+            <ShieldCheck size={13} />
+            <span>Worker confirmed record · Persisted in database.</span>
+          </div>
+        </div>
+      )}
+
+      {draft && (
+        <ConfirmCard
+          draft={draft}
+          beneficiaries={beneficiaries}
+          disclaimer={config?.disclaimer}
+          onSpeak={(s) => generateReadBack(s)}
+          onRecheck={(d) => api.preview(d).then((r) => { setDraft(r); pending.current = r; return r })}
+          onConfirm={save}
+          onCorrect={startCorrection}
+          correcting={correctionMode && listening}
+          onCancel={() => { setDraft(null); pending.current = null; setTtsResult(null) }}
+          busy={busy}
+        />
+      )}
+    </>
+  )
+}

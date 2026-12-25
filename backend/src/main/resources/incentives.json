@@ -1,0 +1,16 @@
+{
+  "note": "Activity counts come directly from saved visits. Rupee totals include only NHM rates marked verified; confirm unverified state-specific rates against your current state NHM order.",
+  "state": "UP",
+  "items": [
+    { "code": "HBNC_SET", "label": "Home-based newborn care (HBNC)", "rateInr": 250, "unit": "per completed set", "verified": true, "source": "NHM ASHA incentive schedule" },
+    { "code": "HBYC_VISIT", "label": "Home-based young child care (HBYC)", "rateInr": 50, "unit": "per visit", "verified": true, "source": "NHM ASHA incentive schedule" },
+    { "code": "ANC_VISIT", "label": "Antenatal check-up facilitated (ANC)", "rateInr": null, "unit": "per visit", "verified": false, "source": "Confirm rate with state NHM order" },
+    { "code": "HRP_FOLLOWUP", "label": "High-risk pregnancy follow-up visit", "rateInr": null, "unit": "per visit", "verified": false, "source": "Extended PMSMA — confirm rate with state" },
+    { "code": "REFERRAL", "label": "Danger sign detected and referred", "rateInr": null, "unit": "per referral", "verified": false, "source": "Confirm rate with state NHM order" },
+    { "code": "REGISTRATION", "label": "New beneficiary / pregnancy registered", "rateInr": null, "unit": "per registration", "verified": false, "source": "Confirm rate with state NHM order" },
+    { "code": "IMMUNIZATION_DOSE", "label": "Child immunization session facilitated", "rateInr": null, "unit": "per session", "verified": false, "source": "Confirm composite rate with state NHM order" },
+    { "code": "TB_PRESUMPTIVE_REFERRAL", "label": "Presumptive TB screening referral", "rateInr": null, "unit": "per referral", "verified": false, "source": "Confirm NTEP district rate" },
+    { "code": "FP_COUNSELLING", "label": "Family planning counselling / method", "rateInr": null, "unit": "per case", "verified": false, "source": "Confirm state PAI rate" },
+    { "code": "NCD_SCREENING", "label": "CBAC / NCD adult screening", "rateInr": null, "unit": "per screening", "verified": false, "source": "Confirm state NPCDCS rate" }
+  ]
+}

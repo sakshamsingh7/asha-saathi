@@ -1,0 +1,22 @@
+{
+  "note": "Visit and vaccine schedules change with programme guidelines. Edit this file instead of the code.",
+  "source": "HBNC/HBYC ASHA job aid (MoHFW), MCP card 2018, Universal Immunization Programme schedule",
+  "ancMonths": [1, 4, 6, 8, 9],
+  "hbncDaysFacilityDelivery": [3, 7, 14, 21, 28, 42],
+  "hbncDaysHomeDelivery": [0, 3, 7, 14, 21, 28, 42],
+  "hbycMonths": [3, 6, 9, 12, 15],
+  "highRiskExtraAncVisits": 3,
+  "overdueGraceDays": 1,
+  "immunizationSchedule": [
+    { "ageDays": 0, "vaccine": "BCG, OPV-0, Hepatitis B-0" },
+    { "ageDays": 42, "vaccine": "OPV-1, Penta-1, Rotavirus-1, fIPV-1" },
+    { "ageDays": 70, "vaccine": "OPV-2, Penta-2, Rotavirus-2" },
+    { "ageDays": 98, "vaccine": "OPV-3, Penta-3, Rotavirus-3, fIPV-2" },
+    { "ageDays": 270, "vaccine": "Measles-Rubella-1, Vitamin A-1" },
+    { "ageDays": 480, "vaccine": "DPT booster-1, OPV booster, Measles-Rubella-2" }
+  ],
+  "immunizationWindowDays": 10,
+  "ncdScreeningAgeMin": 30,
+  "ncdScreeningIntervalDays": 180,
+  "tbScreeningAdultAgeMin": 18
+}

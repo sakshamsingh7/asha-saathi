@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: asha-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ashasaathi}
+      POSTGRES_USER: ${POSTGRES_USER:-asha}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-asha_local_pass}
+    volumes:
+      - asha_pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-asha} -d ${POSTGRES_DB:-ashasaathi}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build: ./backend
+    container_name: asha-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ashasaathi}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-asha}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-asha_local_pass}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_LLM_MODEL: ${SARVAM_LLM_MODEL:-sarvam-105b}
+      SARVAM_LLM_BASE_URL: ${SARVAM_LLM_BASE_URL:-https://api.sarvam.ai/v2/chat/completions}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-codemix}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-pro}
+      SARVAM_TTS_LANGUAGE: ${SARVAM_TTS_LANGUAGE:-hi-IN}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-roopa_hi_companion}
+      SARVAM_TTS_TIMEOUT_SECONDS: ${SARVAM_TTS_TIMEOUT_SECONDS:-90}
+      ASHA_STATE: ${ASHA_STATE:-UP}
+    ports:
+      - "${BACKEND_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build: ./frontend
+    container_name: asha-frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_TARGET: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-3001}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  asha_pgdata:

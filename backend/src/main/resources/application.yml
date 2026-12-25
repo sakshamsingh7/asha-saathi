@@ -1,0 +1,32 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: asha-saathi
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/ashasaathi;MODE=PostgreSQL;AUTO_SERVER=TRUE}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.h2.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  jackson:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+asha:
+  state: ${ASHA_STATE:UP}
+sarvam:
+  api-key: ${SARVAM_API_KEY:}
+  llm-model: ${SARVAM_LLM_MODEL:sarvam-105b}
+  llm-base-url: ${SARVAM_LLM_BASE_URL:https://api.sarvam.ai/v2/chat/completions}
+  stt-model: ${SARVAM_STT_MODEL:saaras:v4}
+  stt-mode: ${SARVAM_STT_MODE:codemix}
+  tts-model: ${SARVAM_TTS_MODEL:bulbul:v4-pro}
+  tts-language: ${SARVAM_TTS_LANGUAGE:hi-IN}
+  tts-speaker: ${SARVAM_TTS_SPEAKER:roopa_hi_companion}
+  tts-timeout-seconds: ${SARVAM_TTS_TIMEOUT_SECONDS:90}

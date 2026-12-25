@@ -1,0 +1,236 @@
+{
+  "version": "mcp-card-2018 + hbnc-hbyc-job-aid-2018 + ntep-tb-screening + cbac-ncd + fp-manual",
+  "disclaimer": "Decision support only. Never a diagnosis. Every RED flag means: refer to ANM / PHC now.",
+  "rules": [
+    {
+      "id": "ANC_BP_SEVERE",
+      "appliesTo": ["ANC", "NCD"],
+      "when": { "vital": "bpSys", "op": ">=", "value": 160 },
+      "severity": "RED",
+      "hi": "BP bahut zyada hai. Turant PHC/FRU bhejiye aur ANM ko batayiye.",
+      "en": "Very high blood pressure. Refer to PHC/FRU now and inform the ANM.",
+      "action": "REFER_NOW",
+      "source": "MCP card danger signs / CBAC hypertension threshold"
+    },
+    {
+      "id": "ANC_BP_HIGH",
+      "appliesTo": ["ANC", "NCD"],
+      "when": { "vital": "bpSys", "op": ">=", "value": 140 },
+      "severity": "RED",
+      "hi": "BP 140 se upar hai. High-risk maan kar ANM ko dikhayiye.",
+      "en": "Systolic BP 140 or above. Treat as high risk and show the ANM.",
+      "action": "REFER_NOW",
+      "source": "MCP card danger signs / CBAC hypertension threshold"
+    },
+    {
+      "id": "ANC_DIASTOLIC_HIGH",
+      "appliesTo": ["ANC", "NCD"],
+      "when": { "vital": "bpDia", "op": ">=", "value": 90 },
+      "severity": "RED",
+      "hi": "Neeche wala BP 90 se upar hai. ANM ko dikhayiye.",
+      "en": "Diastolic BP 90 or above. Show the ANM.",
+      "action": "REFER_NOW",
+      "source": "MCP card danger signs / CBAC hypertension threshold"
+    },
+    {
+      "id": "ANC_PREECLAMPSIA_SIGNS",
+      "appliesTo": "ANC",
+      "when": { "anyOf": ["severe_headache", "blurred_vision", "swelling", "fits"], "minCount": 2 },
+      "severity": "RED",
+      "hi": "Sir dard, dhundhla dikhna, sujan ya daura - ye khatre ke nishaan hain. Turant aspataal bhejiye.",
+      "en": "Headache, blurred vision, swelling or fits together are danger signs. Refer to hospital now.",
+      "action": "REFER_NOW",
+      "source": "MCP card: headache, blurring of vision, fits, swelling all over body"
+    },
+    {
+      "id": "ANC_FITS",
+      "appliesTo": "ANC",
+      "when": { "anyOf": ["fits"] },
+      "severity": "RED",
+      "hi": "Daura pada hai. 102 bulayiye aur turant aspataal le jaiye.",
+      "en": "Fits reported. Call 102 and move to hospital immediately.",
+      "action": "REFER_NOW",
+      "source": "MCP card danger signs"
+    },
+    {
+      "id": "ANC_BLEEDING",
+      "appliesTo": "ANC",
+      "when": { "anyOf": ["bleeding"] },
+      "severity": "RED",
+      "hi": "Garbhavastha mein khoon aana khatre ka nishaan hai. Turant aspataal bhejiye.",
+      "en": "Bleeding during pregnancy is a danger sign. Refer to hospital now.",
+      "action": "REFER_NOW",
+      "source": "MCP card: bleeding during pregnancy"
+    },
+    {
+      "id": "ANC_HIGH_FEVER",
+      "appliesTo": "ANC",
+      "when": { "vital": "tempF", "op": ">=", "value": 101 },
+      "severity": "RED",
+      "hi": "Tez bukhar hai. Garbhvati ko aaj hi PHC bhejiye.",
+      "en": "High fever. Send the pregnant woman to the PHC today.",
+      "action": "REFER_NOW",
+      "source": "MCP card: high fever during pregnancy"
+    },
+    {
+      "id": "ANC_SEVERE_ANAEMIA",
+      "appliesTo": "ANC",
+      "when": { "vital": "hb", "op": "<", "value": 7 },
+      "severity": "RED",
+      "hi": "Hb 7 se kam - gambhir khoon ki kami. FRU mein delivery ki taiyari kijiye.",
+      "en": "Haemoglobin under 7 is severe anaemia. Plan delivery at an FRU.",
+      "action": "REFER_NOW",
+      "source": "MCP card: severe anaemia with or without breathlessness"
+    },
+    {
+      "id": "ANC_MODERATE_ANAEMIA",
+      "appliesTo": "ANC",
+      "when": { "vital": "hb", "op": "<", "value": 11 },
+      "severity": "AMBER",
+      "hi": "Khoon ki kami hai. IFA goli roz lene ko kahiye aur agli jaanch pakki kijiye.",
+      "en": "Anaemia present. Counsel daily IFA tablets and confirm the next check-up.",
+      "action": "COUNSEL_AND_FOLLOW_UP",
+      "source": "MCP card: IFA supplementation"
+    },
+    {
+      "id": "ANC_BREATHLESS",
+      "appliesTo": "ANC",
+      "when": { "anyOf": ["breathlessness", "pallor"] },
+      "severity": "AMBER",
+      "hi": "Saans phoolna ya pilapan - Hb jaanch karwaiye.",
+      "en": "Breathlessness or pallor. Get haemoglobin tested.",
+      "action": "TEST_HB",
+      "source": "MCP card: severe anaemia with breathlessness"
+    },
+    {
+      "id": "HBNC_NOT_FEEDING",
+      "appliesTo": "HBNC",
+      "when": { "anyOf": ["not_feeding", "weak_cry", "convulsion"] },
+      "severity": "RED",
+      "hi": "Bachcha doodh nahi pi raha / kamzor ro raha hai. Yeh sepsis ka nishaan ho sakta hai. Turant refer kijiye.",
+      "en": "Baby not feeding or crying weakly. Possible sepsis. Refer immediately.",
+      "action": "REFER_NOW",
+      "source": "HBNC job aid danger signs: not able to feed, weak cry or limp"
+    },
+    {
+      "id": "HBNC_FAST_BREATHING",
+      "appliesTo": "HBNC",
+      "when": { "anyOf": ["fast_breathing"] },
+      "severity": "RED",
+      "hi": "Saans tez ya mushkil se chal rahi hai. Turant SNCU/PHC bhejiye.",
+      "en": "Fast or difficult breathing. Refer to SNCU/PHC now.",
+      "action": "REFER_NOW",
+      "source": "HBNC job aid: breathing fast or difficult"
+    },
+    {
+      "id": "HBNC_TEMP_HIGH",
+      "appliesTo": "HBNC",
+      "when": { "vital": "tempF", "op": ">=", "value": 99.5 },
+      "severity": "RED",
+      "hi": "Bachche ka badan garam hai. Refer kijiye.",
+      "en": "Baby feels hot. Refer.",
+      "action": "REFER_NOW",
+      "source": "HBNC job aid: feels hot or cold to touch"
+    },
+    {
+      "id": "HBNC_TEMP_LOW",
+      "appliesTo": "HBNC",
+      "when": { "vital": "tempF", "op": "<", "value": 97.5 },
+      "severity": "RED",
+      "hi": "Bachcha thanda hai. Kangaroo care shuru kijiye aur refer kijiye.",
+      "en": "Baby is cold. Start kangaroo mother care and refer.",
+      "action": "WARM_AND_REFER",
+      "source": "HBNC job aid: feels hot or cold to touch"
+    },
+    {
+      "id": "HBNC_JAUNDICE",
+      "appliesTo": "HBNC",
+      "when": { "anyOf": ["yellow_palms_soles"] },
+      "severity": "RED",
+      "hi": "Hatheli aur talwe peele hain. Turant dikhayiye.",
+      "en": "Yellow palms and soles. Refer immediately.",
+      "action": "REFER_NOW",
+      "source": "HBNC job aid: yellowness of palms and soles"
+    },
+    {
+      "id": "HBNC_SEPSIS_SKIN",
+      "appliesTo": "HBNC",
+      "when": { "anyOf": ["pus_skin", "umbilicus_discharge", "eye_discharge"] },
+      "severity": "AMBER",
+      "hi": "Nabhi/twacha mein sankraman ke nishaan. ANM ko dikhayiye.",
+      "en": "Signs of umbilical or skin infection. Show the ANM.",
+      "action": "SHOW_ANM",
+      "source": "HBNC job aid: oozing umbilicus, pustules, eye discharge"
+    },
+    {
+      "id": "HBNC_LOW_BIRTH_WEIGHT",
+      "appliesTo": "HBNC",
+      "when": { "vital": "weightKg", "op": "<", "value": 2.5 },
+      "severity": "AMBER",
+      "hi": "Vajan 2.5 kg se kam. Extra visits aur kangaroo care zaroori hai.",
+      "en": "Weight under 2.5 kg. Extra visits and kangaroo care needed.",
+      "action": "EXTRA_VISITS",
+      "source": "MCP card: special care if baby under 2.5 kg at birth"
+    },
+    {
+      "id": "TB_HAEMOPTYSIS",
+      "appliesTo": "TB",
+      "when": { "anyOf": ["haemoptysis"] },
+      "severity": "RED",
+      "hi": "Khoon wali khansi hai. Turant DMC/PHC bhejiye, TB jaanch zaroori hai.",
+      "en": "Blood in cough. Refer to DMC/PHC now for TB testing.",
+      "action": "REFER_NOW",
+      "source": "NTEP presumptive TB: haemoptysis is an immediate referral sign"
+    },
+    {
+      "id": "TB_PRESUMPTIVE",
+      "appliesTo": "TB",
+      "when": { "anyOf": ["cough_2weeks", "weight_loss", "night_sweats", "chest_pain", "high_fever"], "minCount": 2 },
+      "severity": "AMBER",
+      "hi": "Do hafte se khansi aur dusre lakshan - presumptive TB. Sputum test ke liye bhejiye.",
+      "en": "Cough two weeks or more with another symptom is presumptive TB. Refer for a sputum test.",
+      "action": "REFER_FOR_SPUTUM",
+      "source": "NTEP presumptive TB case definition"
+    },
+    {
+      "id": "TB_COUGH_ALONE",
+      "appliesTo": "TB",
+      "when": { "anyOf": ["cough_2weeks"] },
+      "severity": "AMBER",
+      "hi": "Do hafte se zyada khansi hai. Akela lakshan bhi TB jaanch ke liye kaafi hai.",
+      "en": "Cough for two weeks or more on its own is enough to refer for a TB test.",
+      "action": "REFER_FOR_SPUTUM",
+      "source": "NTEP presumptive TB case definition"
+    },
+    {
+      "id": "NCD_HIGH_SUGAR",
+      "appliesTo": "NCD",
+      "when": { "vital": "sugar", "op": ">=", "value": 200 },
+      "severity": "RED",
+      "hi": "Blood sugar bahut zyada hai. Turant PHC bhejiye.",
+      "en": "Blood sugar is very high. Refer to PHC now.",
+      "action": "REFER_NOW",
+      "source": "CBAC / NPCDCS random blood sugar threshold"
+    },
+    {
+      "id": "NCD_BORDERLINE_SUGAR",
+      "appliesTo": "NCD",
+      "when": { "vital": "sugar", "op": ">=", "value": 140 },
+      "severity": "AMBER",
+      "hi": "Blood sugar thoda zyada hai. Fasting test ke liye bhejiye.",
+      "en": "Blood sugar is borderline. Refer for a fasting test.",
+      "action": "REFER_FOR_TEST",
+      "source": "CBAC / NPCDCS random blood sugar threshold"
+    },
+    {
+      "id": "ANY_MISSING_VITALS",
+      "appliesTo": ["ANC", "HBNC", "NCD"],
+      "when": { "allOf": ["__no_vitals__"] },
+      "severity": "INFO",
+      "hi": "Is visit mein koi naap darj nahi hua. ANM review ke liye mark kiya gaya.",
+      "en": "No measurement recorded in this visit. Marked for ANM review.",
+      "action": "ANM_REVIEW",
+      "source": "Conservative default: unknown is never treated as normal"
+    }
+  ]
+}
