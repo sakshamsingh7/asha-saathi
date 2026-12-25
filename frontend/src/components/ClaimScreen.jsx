@@ -4,14 +4,19 @@ import { api } from '../api.js'
 export default function ClaimScreen({ refreshKey }) {
   const [sheet, setSheet] = useState(null)
 
-  useEffect(() => { api.claims().then(setSheet).catch(() => setSheet(null)) }, [refreshKey])
+  const [loadErr, setLoadErr] = useState(null)
+  useEffect(() => {
+    setLoadErr(null)
+    api.claims().then(setSheet).catch(() => setLoadErr('Claim sheet load nahi ho payi. Backend chalu hai?'))
+  }, [refreshKey])
 
+  if (loadErr) return <div className="card"><p className="empty" style={{ color: 'var(--stamp)' }}>{loadErr}</p></div>
   if (!sheet) return <p className="empty">Hisaab ban raha hai…</p>
 
   return (
     <div className="card">
       <h2>Mahine ka hisaab · {sheet.month}</h2>
-      <p className="note">{sheet.visitsRecorded} visit(s) saved in PostgreSQL this month.</p>
+      <p className="note">{sheet.visitsRecorded} visit(s) saved in the database this month.</p>
 
       {sheet.lines.length === 0 ? (
         <p className="empty">Is mahine abhi koi claim-yogya visit darj nahi hui.</p>
@@ -56,7 +61,7 @@ export default function ClaimScreen({ refreshKey }) {
       )}
 
       <div className="row" style={{ marginTop: 12 }}>
-        <a className="action grow" href="/api/claims/export.csv" style={{ textAlign: 'center', textDecoration: 'none' }}>
+        <a className="action grow" href={`/api/claims/export.csv?month=${encodeURIComponent(sheet.month)}`} style={{ textAlign: 'center', textDecoration: 'none' }}>
           Download ANM Claim Sheet (CSV)
         </a>
       </div>

@@ -84,6 +84,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       cleanupAudioCapture()
       clearInterval(timerRef.current)
       if (silenceTimer.current) clearTimeout(silenceTimer.current)
+      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
     }
   }, [])
 
@@ -516,7 +517,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
           onConfirm={save}
           onCorrect={startCorrection}
           correcting={correctionMode && listening}
-          onCancel={() => { setDraft(null); pending.current = null; setTtsResult(null) }}
+          onCancel={() => { window.speechSynthesis?.cancel(); setSpeakingNow(false); setDraft(null); pending.current = null; setTtsResult(null) }}
           busy={busy}
         />
       )}
