@@ -70,7 +70,7 @@ public class ApiController {
     }
 
     private String dbEngine() {
-        if (datasourceUrl.contains("postgresql")) return "PostgreSQL 16 (persistent)";
+        if (datasourceUrl.contains("postgresql")) return "PostgreSQL (persistent)";
         if (datasourceUrl.contains("h2:file")) return "H2 File DB (persistent)";
         return "In-memory test DB";
     }
