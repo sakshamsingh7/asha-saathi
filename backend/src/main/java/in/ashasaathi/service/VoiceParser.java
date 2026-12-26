@@ -599,7 +599,7 @@ public class VoiceParser {
      *   - "2900 gram", "850 gm" -> converted to kg
      *   - "vajan 58", "weight is 62.5" (keyword followed by value even without repeating kg)
      */
-    static Double extractWeightKg(String text) {
+    public static Double extractWeightKg(String text) {
         if (text == null || text.isBlank()) return null;
         Matcher kg = Pattern.compile(
                 "(?<!\\d)(\\d{1,3}(?:\\.\\d{1,3})?)\\s*(?:kg|kgs|kilo|kilos|kilogram|kilograms|k\\.g\\.?)(?!\\w)"
