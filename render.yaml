@@ -1,5 +1,3 @@
-# Render Blueprint: Managed PostgreSQL 16 + Single-Container Docker Web Service.
-# After connecting the repo on Render, add SARVAM_API_KEY in the dashboard (never commit keys).
 databases:
   - name: asha-saathi-db
     plan: free
@@ -22,10 +20,20 @@ services:
         value: sarvam-105b
       - key: SARVAM_LLM_BASE_URL
         value: https://api.sarvam.ai/v2/chat/completions
+      - key: SARVAM_TOKEN_FACTORY_MODEL
+        value: deepseekv4.1-flash-1214
+      - key: SARVAM_PRISM_MODEL
+        value: sarvam-prism
       - key: SARVAM_STT_MODEL
         value: saaras:v4
       - key: SARVAM_STT_MODE
         value: codemix
+      - key: SARVAM_DICTATE_MODEL
+        value: dictate-v1-2026-11-05
+      - key: SARVAM_TRANSLATE_MODEL
+        value: mayura:v1
+      - key: SARVAM_DOC_AI_MODEL
+        value: sarvam-vision-v1
       - key: SARVAM_TTS_MODEL
         value: bulbul:v4-pro
       - key: SARVAM_TTS_LANGUAGE

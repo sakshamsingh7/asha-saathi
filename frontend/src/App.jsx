@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
-  Home, Mic, ClipboardList, AlertTriangle, Wallet,
+  Home, Mic, Sparkles, ClipboardList, AlertTriangle, Wallet,
   Sun, Volume2, VolumeX
 } from 'lucide-react'
 import { api } from './api.js'
 import { soundFx } from './utils/soundFx.js'
 import Dashboard from './components/Dashboard.jsx'
 import SpeakScreen from './components/SpeakScreen.jsx'
+import BulbulLabScreen from './components/BulbulLabScreen.jsx'
 import DueScreen from './components/DueScreen.jsx'
 import RiskScreen from './components/RiskScreen.jsx'
 import ClaimScreen from './components/ClaimScreen.jsx'
@@ -17,6 +18,7 @@ import StatusStrip from './components/StatusStrip.jsx'
 const TABS = [
   { id: 'home', label: 'Ghar', icon: Home },
   { id: 'speak', label: 'Bolkar', icon: Mic },
+  { id: 'lab', label: 'Voice Lab', icon: Sparkles },
   { id: 'due', label: 'Aaj', icon: ClipboardList },
   { id: 'risk', label: 'Risk', icon: AlertTriangle },
   { id: 'claim', label: 'Hisaab', icon: Wallet }
@@ -38,6 +40,7 @@ export default function App() {
   const [drill, setDrill] = useState(null)
   const [sunlight, setSunlight] = useState(false)
   const [fxOn, setFxOn] = useState(true)
+  const [labPrefill, setLabPrefill] = useState(null)
 
   const loadAll = () => {
     api.config()
@@ -60,6 +63,12 @@ export default function App() {
   }
 
   const afterSave = () => { setRefreshKey((k) => k + 1); setError(null) }
+
+  const openReportInLab = (issuePayload) => {
+    setLabPrefill(issuePayload)
+    setDrill(null)
+    setTab('lab')
+  }
 
   return (
     <div className="shell">
@@ -106,7 +115,7 @@ export default function App() {
       </div>
 
       {error && <div className="banner">{error}</div>}
-      {config && !drill && (
+      {config && !drill && tab !== 'lab' && (
         <div className={`banner ${config.sarvamEnabled ? 'sarvam' : ''}`}>
           {config.sarvamEnabled
             ? `Sarvam AI live: Saaras v4 STT + ${config.llmProvider || 'Sarvam-105B'} family/field extraction + ${config.voiceModel || 'bulbul:v4-pro'} read-back. Danger flags remain deterministic.`
@@ -138,7 +147,18 @@ export default function App() {
         />
       )}
       {!drill && tab === 'speak' && (
-        <SpeakScreen config={config} onSaved={afterSave} />
+        <SpeakScreen
+          config={config}
+          onSaved={afterSave}
+          onReportAudioIssue={openReportInLab}
+        />
+      )}
+      {!drill && tab === 'lab' && (
+        <BulbulLabScreen
+          config={config}
+          prefillIssue={labPrefill}
+          onClearPrefill={() => setLabPrefill(null)}
+        />
       )}
       {!drill && tab === 'due' && (
         <DueScreen

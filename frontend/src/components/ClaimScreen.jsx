@@ -16,7 +16,7 @@ export default function ClaimScreen({ refreshKey }) {
   return (
     <div className="card">
       <h2>Mahine ka hisaab · {sheet.month}</h2>
-      <p className="note">{sheet.visitsRecorded} visit(s) saved in the database this month.</p>
+      <p className="note">{sheet.visitsRecorded} visit(s) saved in PostgreSQL this month.</p>
 
       {sheet.lines.length === 0 ? (
         <p className="empty">Is mahine abhi koi claim-yogya visit darj nahi hui.</p>

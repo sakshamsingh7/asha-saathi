@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", false);
         body.put("errorCode", "FILE_TOO_LARGE");
-        body.put("error", "Uploaded audio exceeds the 10 MB limit (keep clips under 30 seconds).");
+        body.put("error", "Uploaded file exceeds the 10 MB limit.");
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body);
     }
 }

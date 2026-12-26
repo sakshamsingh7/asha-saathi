@@ -1,6 +1,3 @@
-# Single-container production build for Render, Railway, or Fly.io.
-# Builds React/Vite frontend, embeds into Spring Boot static assets, and serves UI + /api on one port.
-
 FROM node:20-alpine AS web
 WORKDIR /web
 COPY frontend/package.json ./

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Mic, AlertTriangle, ClipboardCheck, Syringe, Search,
-  Users, UserPlus, Trash2, Baby, Heart, X
+  Users, Sparkles, UserPlus, Trash2, Baby, Heart, X
 } from 'lucide-react'
 import { api } from '../api.js'
 import { soundFx } from '../utils/soundFx.js'
@@ -111,6 +111,14 @@ export default function Dashboard({ refreshKey, config, onStartVisit, onOpenTab,
         <span>
           <div className="label">Visit bolkar record karein</div>
           <div className="sub">New people &amp; mother-child links auto-register via Saaras v4 + 105B</div>
+        </span>
+      </button>
+
+      <button type="button" className="lab-launch-cta" onClick={() => onOpenTab('lab')}>
+        <span className="icon-circle gold"><Sparkles size={22} /></span>
+        <span>
+          <div className="label">Bulbul v4 Pro Voice Lab <span className="pill-mini">Track 8</span></div>
+          <div className="sub">12 expressive tags · A/B/C speaker battle · {config?.voiceModel || 'bulbul:v4-pro'} evaluation &amp; exports</div>
         </span>
       </button>
 

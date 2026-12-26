@@ -3,6 +3,7 @@ package in.ashasaathi.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import in.ashasaathi.domain.AuditEntry;
 import in.ashasaathi.domain.Beneficiary;
+import in.ashasaathi.domain.BetaEvalRun;
 import in.ashasaathi.domain.Visit;
 import in.ashasaathi.dto.Draft;
 import in.ashasaathi.dto.DueItem;
@@ -38,6 +39,12 @@ public class ApiController {
     private final QueryService query;
     private final SpeechToTextService speechToText;
     private final SarvamVoiceService sarvamVoice;
+    private final BetaLabService betaLab;
+    private final SarvamPrismService prism;
+    private final TokenFactoryService tokenFactory;
+    private final SarvamTranslateService translate;
+    private final SarvamDictateService dictate;
+    private final DocumentAiService documentAi;
     private final BeneficiaryRepository beneficiaries;
     private final VisitRepository visits;
     private final AuditRepository audit;
@@ -48,6 +55,10 @@ public class ApiController {
                          ScheduleService schedule, ClaimService claims, RulesEngine rules,
                          HistoryService history, HandoverService handover, QueryService query,
                          SpeechToTextService speechToText, SarvamVoiceService sarvamVoice,
+                         BetaLabService betaLab,
+                         SarvamPrismService prism, TokenFactoryService tokenFactory,
+                         SarvamTranslateService translate, SarvamDictateService dictate,
+                         DocumentAiService documentAi,
                          BeneficiaryRepository beneficiaries, VisitRepository visits,
                          AuditRepository audit, ObjectMapper mapper,
                          @Value("${spring.datasource.url:}") String datasourceUrl) {
@@ -62,6 +73,12 @@ public class ApiController {
         this.query = query;
         this.speechToText = speechToText;
         this.sarvamVoice = sarvamVoice;
+        this.betaLab = betaLab;
+        this.prism = prism;
+        this.tokenFactory = tokenFactory;
+        this.translate = translate;
+        this.dictate = dictate;
+        this.documentAi = documentAi;
         this.beneficiaries = beneficiaries;
         this.visits = visits;
         this.audit = audit;
@@ -104,6 +121,16 @@ public class ApiController {
         m.put("voiceModel", sarvamVoice.model());
         m.put("voiceSpeaker", sarvamVoice.speaker());
         m.put("voiceTimeoutSeconds", sarvamVoice.timeoutSeconds());
+        m.put("prismEnabled", prism.enabled());
+        m.put("prismModel", prism.model());
+        m.put("tokenFactoryEnabled", tokenFactory.enabled());
+        m.put("tokenFactoryModel", tokenFactory.model());
+        m.put("translateEnabled", translate.enabled());
+        m.put("translateModel", translate.model());
+        m.put("dictateEnabled", dictate.enabled());
+        m.put("dictateModel", dictate.model());
+        m.put("docAiEnabled", documentAi.enabled());
+        m.put("docAiModel", documentAi.model());
         m.put("serverTime", LocalDateTime.now().toString());
         return m;
     }
@@ -131,8 +158,19 @@ public class ApiController {
         m.put("voiceLanguage", sarvamVoice.language());
         m.put("voiceMaxChars", SarvamVoiceService.PRO_MAX_CHARS);
         m.put("aiVoiceDisclosure", "AI-generated voice via Sarvam Bulbul v4 Pro (not a human recording).");
+        m.put("prismEnabled", prism.enabled());
+        m.put("prismModel", prism.model());
+        m.put("tokenFactoryEnabled", tokenFactory.enabled());
+        m.put("tokenFactoryModel", tokenFactory.model());
+        m.put("translateEnabled", translate.enabled());
+        m.put("translateModel", translate.model());
+        m.put("dictateEnabled", dictate.enabled());
+        m.put("dictateModel", dictate.model());
+        m.put("docAiEnabled", documentAi.enabled());
+        m.put("docAiModel", documentAi.model());
         m.put("schedule", schedule.config());
-        m.put("languages", List.of("hi-IN", "mr-IN", "en-IN"));
+        m.put("languages", List.of("hi-IN", "mr-IN", "bn-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "od-IN", "en-IN"));
+        m.put("supportedLanguages", SarvamTranslateService.SUPPORTED_LANGUAGES);
         m.put("useCases", List.of("ANC", "HBNC", "HBYC", "IMMUNIZATION", "TB", "FP", "NCD", "REGISTER"));
         return m;
     }
@@ -321,10 +359,185 @@ public class ApiController {
         return sarvamVoice.synthesize(req);
     }
 
+    // ==================== Track 8: Bulbul v4 Pro Beta Evaluation Lab ====================
+
+    @GetMapping("/bulbul/catalog")
+    public Map<String, Object> bulbulCatalog() { return sarvamVoice.catalog(); }
+
+    @PostMapping("/bulbul/synthesize")
+    public TtsResult bulbulSynthesize(@RequestBody TtsRequest req) { return sarvamVoice.synthesize(req); }
+
+    @PostMapping("/bulbul/validate-tags")
+    public Map<String, Object> validateTags(@RequestBody Map<String, String> body) {
+        String text = body.getOrDefault("text", "");
+        SarvamVoiceService.TagInspection info = SarvamVoiceService.inspectTags(text);
+        List<String> chunks = SarvamVoiceService.splitForProLimit(text, SarvamVoiceService.PRO_MAX_CHARS);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("charCount", text.length());
+        out.put("maxChars", SarvamVoiceService.PRO_MAX_CHARS);
+        out.put("needsChunking", text.length() > SarvamVoiceService.PRO_MAX_CHARS);
+        out.put("chunkCount", chunks.size());
+        out.put("chunks", chunks);
+        out.put("emotionTags", info.emotionTags);
+        out.put("soundTags", info.soundTags);
+        out.put("warnings", info.warnings);
+        out.put("speakableEmpty", info.speakableText.isBlank());
+        return out;
+    }
+
+    @PostMapping("/bulbul/compare")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> bulbulCompare(@RequestBody Map<String, Object> body) {
+        String text = (String) body.get("text");
+        String lang = (String) body.getOrDefault("languageCode", "hi-IN");
+        List<String> speakers = (List<String>) body.get("speakers");
+        Double pace = toDouble(body.get("pace"));
+        Double pitch = toDouble(body.get("pitch"));
+        Double loudness = toDouble(body.get("loudness"));
+        Integer sampleRate = toInt(body.get("sampleRate"));
+        String codec = (String) body.getOrDefault("codec", "wav");
+        String deliveryMode = (String) body.getOrDefault("deliveryMode", "rest");
+
+        List<Map<String, Object>> results = betaLab.compareSpeakers(
+                text, lang, speakers, pace, pitch, loudness, sampleRate, codec, deliveryMode);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("text", text);
+        out.put("languageCode", lang);
+        out.put("comparisons", results);
+        return out;
+    }
+
+    @PostMapping("/bulbul/smoke-test")
+    public TtsResult bulbulSmokeTest(@RequestBody(required = false) Map<String, String> body) {
+        TtsRequest req = new TtsRequest();
+        req.text = (body != null && body.get("text") != null && !body.get("text").isBlank())
+                ? body.get("text")
+                : "आपकी आज की मुलाक़ात का रिकॉर्ड तैयार है। कृपया जाँच लें।";
+        req.languageCode = (body != null && body.get("languageCode") != null) ? body.get("languageCode") : sarvamVoice.language();
+        req.speaker = (body != null && body.get("speaker") != null) ? body.get("speaker") : sarvamVoice.speaker();
+        req.deliveryMode = (body != null && body.get("deliveryMode") != null) ? body.get("deliveryMode") : "rest";
+        return sarvamVoice.synthesize(req);
+    }
+
+    @GetMapping("/bulbul/runs")
+    public Map<String, Object> bulbulRuns() { return betaLab.listWithSummary(); }
+
+    @PostMapping("/bulbul/runs")
+    public BetaEvalRun saveBulbulRun(@RequestBody BetaEvalRun run) { return betaLab.saveRun(run); }
+
+    @PutMapping("/bulbul/runs/{id}/rating")
+    public ResponseEntity<?> rateBulbulRun(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        try { return ResponseEntity.ok(betaLab.updateRating(id, body)); }
+        catch (NoSuchElementException e) { return ResponseEntity.notFound().build(); }
+    }
+
+    @DeleteMapping("/bulbul/runs/{id}")
+    public ResponseEntity<?> deleteBulbulRun(@PathVariable Long id) {
+        betaLab.deleteRun(id);
+        return ResponseEntity.ok(Map.of("deleted", id));
+    }
+
+    @GetMapping(value = "/bulbul/export.csv", produces = "text/csv")
+    public ResponseEntity<String> exportBulbulCsv() {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=asha-saathi-bulbul-v4-pro-feedback.csv")
+                .contentType(MediaType.valueOf("text/csv;charset=UTF-8"))
+                .body(betaLab.exportCsv());
+    }
+
+    @GetMapping(value = "/bulbul/export.md", produces = "text/markdown")
+    public ResponseEntity<String> exportBulbulMarkdown() {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=asha-saathi-bulbul-v4-pro-report.md")
+                .contentType(MediaType.valueOf("text/markdown;charset=UTF-8"))
+                .body(betaLab.exportMarkdown());
+    }
+
+    @GetMapping(value = "/bulbul/export.json", produces = "application/json")
+    public ResponseEntity<Map<String, Object>> exportBulbulJson() {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=asha-saathi-bulbul-v4-pro-report.json")
+                .body(betaLab.listWithSummary());
+    }
+
+    // ==================== Day 2: Sarvam Prism & Token Factory ====================
+
+    @PostMapping("/prism/route")
+    public Map<String, Object> prismRoute(@RequestBody Map<String, String> body) {
+        return prism.evaluateIntake(body.getOrDefault("text", ""));
+    }
+
+    @PostMapping("/token-factory/coach")
+    public Map<String, Object> tokenFactoryCoach(@RequestBody Map<String, String> body) {
+        return tokenFactory.coachScript(
+                body.getOrDefault("text", ""),
+                body.getOrDefault("toneGoal", ""),
+                body.getOrDefault("model", "")
+        );
+    }
+
+    @PostMapping("/token-factory/arena")
+    public Map<String, Object> tokenFactoryArena(@RequestBody Map<String, String> body) {
+        return tokenFactory.compareWithSarvam105B(
+                body.getOrDefault("text", ""),
+                body.getOrDefault("language", "hi-IN"),
+                beneficiaries.findAllByOrderByIdDesc(),
+                body.getOrDefault("model", "")
+        );
+    }
+
+    // ==================== Days 3-4: Mayura Translate, Dictate & Document AI ====================
+
+    @PostMapping("/translate")
+    public Map<String, Object> translateText(@RequestBody Map<String, String> body) {
+        return translate.translate(
+                body.getOrDefault("text", ""),
+                body.getOrDefault("sourceLanguageCode", "auto"),
+                body.getOrDefault("targetLanguageCode", "hi-IN"),
+                body.getOrDefault("mode", "formal")
+        );
+    }
+
+    @PostMapping("/transliterate")
+    public Map<String, Object> transliterateText(@RequestBody Map<String, Object> body) {
+        String text = String.valueOf(body.getOrDefault("text", ""));
+        String src = String.valueOf(body.getOrDefault("sourceLanguageCode", "hi-IN"));
+        String tgt = String.valueOf(body.getOrDefault("targetLanguageCode", src));
+        boolean spoken = !Boolean.FALSE.equals(body.get("spokenForm"));
+        return translate.transliterateSpoken(text, src, tgt, spoken);
+    }
+
+    @PostMapping("/dictate")
+    public Map<String, Object> dictateAudio(@RequestParam("audio") MultipartFile audio,
+                                            @RequestParam(value = "language", required = false) String language) throws Exception {
+        return dictate.dictate(
+                audio.getBytes(),
+                audio.getOriginalFilename(),
+                audio.getContentType() == null ? "audio/webm" : audio.getContentType(),
+                language
+        );
+    }
+
+    @PostMapping("/doc-ai/extract")
+    public Map<String, Object> extractDocument(@RequestParam("file") MultipartFile file,
+                                               @RequestParam(value = "language", required = false) String language) throws Exception {
+        return documentAi.extractCard(
+                file.getBytes(),
+                file.getOriginalFilename(),
+                file.getContentType() == null ? "image/jpeg" : file.getContentType(),
+                language,
+                beneficiaries.findAllByOrderByIdDesc()
+        );
+    }
+
     private static String strOrNull(Object o) {
         if (o == null) return null;
         String s = String.valueOf(o).trim();
         return s.isEmpty() ? null : s;
+    }
+    private static Double toDouble(Object o) {
+        if (o == null || String.valueOf(o).isBlank()) return null;
+        try { return Double.valueOf(String.valueOf(o)); } catch (Exception e) { return null; }
     }
     private static Integer toInt(Object o) {
         if (o == null || String.valueOf(o).isBlank()) return null;

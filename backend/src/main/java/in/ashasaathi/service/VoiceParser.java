@@ -197,8 +197,8 @@ public class VoiceParser {
 
     private String describeHistorical(String segment) {
         List<String> parts = new ArrayList<>();
-        Matcher wt = Pattern.compile("(\\d(?:\\.\\d{1,3})?)\\s*(?:kg|kilo|kilogram)").matcher(segment);
-        if (wt.find()) parts.add("vajan " + wt.group(1) + " kilo");
+        Double histWt = extractWeightKg(segment);
+        if (histWt != null) parts.add("vajan " + histWt + " kilo");
         Matcher bp = Pattern.compile("(\\d{2,3})\\s*(?:/|by|bata|bai|baay|-|var)\\s*(\\d{2,3})").matcher(segment);
         if (bp.find()) parts.add("BP " + bp.group(1) + "/" + bp.group(2));
         Matcher temp = Pattern.compile("(?:bukhar|bukhara|temperature|temp|fever|taap|jvar)\\D{0,10}(\\d{2,3}(?:\\.\\d)?)").matcher(segment);
@@ -267,9 +267,9 @@ public class VoiceParser {
             existing.notes.add("BP " + existing.bpSys + "/" + existing.bpDia + " mein badla gaya.");
         }
 
-        Matcher wt = Pattern.compile("(\\d(?:\\.\\d{1,3})?)\\s*(?:kg|kilo|kilogram)").matcher(t);
-        if (wt.find()) {
-            existing.weightKg = Double.parseDouble(wt.group(1));
+        Double corrWt = extractWeightKg(t);
+        if (corrWt != null) {
+            existing.weightKg = corrWt;
             existing.fieldSource.put("weightKg", "correction");
             existing.notes.add("Vajan " + existing.weightKg + " kilo mein badla gaya.");
         }
@@ -559,10 +559,8 @@ public class VoiceParser {
             }
         }
 
-        Matcher wt = Pattern.compile("(\\d(?:\\.\\d{1,3})?)\\s*(?:kg|kilo|kilogram)").matcher(t);
-        if (wt.find()) d.weightKg = Double.parseDouble(wt.group(1));
-        Matcher grams = Pattern.compile("(\\d{3,4})\\s*(?:gram|gm|grama)").matcher(t);
-        if (d.weightKg == null && grams.find()) d.weightKg = Double.parseDouble(grams.group(1)) / 1000.0;
+        Double parsedWt = extractWeightKg(t);
+        if (parsedWt != null) d.weightKg = parsedWt;
 
         Matcher hb = Pattern.compile("(?:hb|haemoglobin|hemoglobin|echabi)\\D{0,10}(\\d{1,2}(?:\\.\\d)?)").matcher(t);
         if (hb.find()) {
@@ -582,7 +580,8 @@ public class VoiceParser {
                 + "|matha|mathe|months|month|maha";
         Integer months = numberBefore(t, monthUnits);
         if (months != null && months >= 1 && months <= 10
-                && containsAny(t, "garbh", "garva", "garv", "garab", "garodar", "pregnan", "pet se")) {
+                && !containsAny(t, "bachcha", "bacche", "bachche", "child", "baby", "bala", "beta", "beti", "shishu")
+                && containsAny(t, "garbh", "garva", "garv", "garab", "garodar", "pregnan", "pet se", "mahina", "mahine", "month")) {
             d.pregnancyMonth = months;
         } else if (months != null && months >= 1 && months <= 24
                 && containsAny(t, "bachcha", "bacche", "bachche", "child", "baby", "bala")) {
@@ -594,9 +593,41 @@ public class VoiceParser {
         if (days != null && days >= 0 && days <= 60) d.scheduleDay = days;
     }
 
+    /**
+     * Dynamically parses any realistic spoken weight (newborn 0.5-15 kg or adult 20-250 kg):
+     *   - "58 kg", "58.5 kilo", "2.9 kilogram", "104 kgs"
+     *   - "2900 gram", "850 gm" -> converted to kg
+     *   - "vajan 58", "weight is 62.5" (keyword followed by value even without repeating kg)
+     */
+    static Double extractWeightKg(String text) {
+        if (text == null || text.isBlank()) return null;
+        Matcher kg = Pattern.compile(
+                "(?<!\\d)(\\d{1,3}(?:\\.\\d{1,3})?)\\s*(?:kg|kgs|kilo|kilos|kilogram|kilograms|k\\.g\\.?)(?!\\w)"
+        ).matcher(text);
+        if (kg.find()) {
+            double v = Double.parseDouble(kg.group(1));
+            if (v >= 0.5 && v <= 250.0) return v;
+        }
+        Matcher grams = Pattern.compile(
+                "(?<!\\d)(\\d{3,4})\\s*(?:gram|grams|gm|gms|grama)(?!\\w)"
+        ).matcher(text);
+        if (grams.find()) {
+            double v = Math.round((Double.parseDouble(grams.group(1)) / 1000.0) * 1000.0) / 1000.0;
+            if (v >= 0.5 && v <= 15.0) return v;
+        }
+        Matcher labeled = Pattern.compile(
+                "(?:weight|vajan|wajan|wazan|vajana)\\D{0,12}(?<!\\d)(\\d{1,3}(?:\\.\\d{1,3})?)(?!\\s*(?:gram|grams|gm|gms|grama))"
+        ).matcher(text);
+        if (labeled.find()) {
+            double v = Double.parseDouble(labeled.group(1));
+            if (v >= 0.5 && v <= 250.0) return v;
+        }
+        return null;
+    }
+
     /** Finds "saat mahine", "7 mahine" and "sata mahinyanchi" alike. */
     private Integer numberBefore(String t, String unitPattern) {
-        Matcher digit = Pattern.compile("(\\d{1,2})\\s*(?:" + unitPattern + ")").matcher(t);
+        Matcher digit = Pattern.compile("(?<!\\d)(\\d{1,2})(?:va|van|wa|wan|th|nd|rd|st)?\\s*(?:" + unitPattern + ")").matcher(t);
         if (digit.find()) return Integer.parseInt(digit.group(1));
         Matcher word = Pattern.compile("([a-z]+)\\s*(?:" + unitPattern + ")").matcher(t);
         while (word.find()) {

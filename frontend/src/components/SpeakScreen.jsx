@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Radio, Sparkles, ShieldCheck } from 'lucide-react'
+import { Radio, Sparkles, ShieldCheck, Camera, Languages } from 'lucide-react'
 import { api } from '../api.js'
 import { soundFx } from '../utils/soundFx.js'
 import VoiceOrb from './VoiceOrb.jsx'
@@ -7,9 +7,17 @@ import AudioPlayerPro from './AudioPlayerPro.jsx'
 import ConfirmCard from './ConfirmCard.jsx'
 
 const LANGS = [
-  { id: 'hi-IN', label: 'हिन्दी' },
-  { id: 'mr-IN', label: 'मराठी' },
-  { id: 'en-IN', label: 'English' }
+  { id: 'hi-IN', label: 'हिन्दी', speaker: 'roopa_hi_companion' },
+  { id: 'mr-IN', label: 'मराठी', speaker: 'mrunal_mr_narration' },
+  { id: 'bn-IN', label: 'বাংলা', speaker: 'roopa_hi_companion' },
+  { id: 'ta-IN', label: 'தமிழ்', speaker: 'gokul_ta_narration' },
+  { id: 'te-IN', label: 'తెలుగు', speaker: 'kavitha_te_narration' },
+  { id: 'gu-IN', label: 'ગુજરાતી', speaker: 'roopa_hi_companion' },
+  { id: 'kn-IN', label: 'ಕನ್ನಡ', speaker: 'suchitra_kn_narration' },
+  { id: 'ml-IN', label: 'മലയാളം', speaker: 'roopa_hi_companion' },
+  { id: 'pa-IN', label: 'ਪੰਜਾਬੀ', speaker: 'harpreet_pa_narration' },
+  { id: 'od-IN', label: 'ଓଡ଼ିଆ', speaker: 'roopa_hi_companion' },
+  { id: 'en-IN', label: 'English', speaker: 'aparna_en_companion' }
 ]
 
 function formatTimer(sec) {
@@ -30,6 +38,10 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   const [saved, setSaved] = useState(null)
   const [message, setMessage] = useState(null)
   const [sttTelemetry, setSttTelemetry] = useState(null)
+  const [prismInfo, setPrismInfo] = useState(null)
+  const [docAiBusy, setDocAiBusy] = useState(false)
+  const [docAiInfo, setDocAiInfo] = useState(null)
+  const [translatedReadBack, setTranslatedReadBack] = useState(null)
   const [ttsResult, setTtsResult] = useState(null)
   const [ttsBusy, setTtsBusy] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -73,7 +85,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
 
   // Auto-stop Saaras v4 recording at 28s to stay inside REST 30s limit
   useEffect(() => {
-    if (listening && micMode === 'saaras' && seconds >= 28) {
+    if (listening && (micMode === 'saaras' || micMode === 'dictate') && seconds >= 28) {
       stopListening()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,7 +250,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   }
 
   const startListening = (forCorrection = false) => {
-    if (micMode === 'saaras' && config?.cloudSpeechEnabled) startSaarasRecording(forCorrection)
+    if ((micMode === 'saaras' || micMode === 'dictate') && config?.cloudSpeechEnabled) startSaarasRecording(forCorrection)
     else startBrowserListening(forCorrection)
   }
 
@@ -262,14 +274,30 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
 
   const generateReadBack = async (sentence) => {
     if (!sentence) return
+    let speakText = sentence
+    const langMeta = LANGS.find((l) => l.id === lang)
+    const chosenSpeaker = langMeta?.speaker || config?.voiceSpeaker || 'roopa_hi_companion'
+
+    if (lang !== 'hi-IN' && config?.translateEnabled) {
+      try {
+        const tr = await api.translate(sentence, lang, 'auto', 'formal')
+        if (tr?.ok && tr.translatedText) {
+          speakText = tr.translatedText
+          setTranslatedReadBack({ lang, text: tr.translatedText, model: tr.model, latencyMs: tr.latencyMs })
+        }
+      } catch { /* fallback to original text */ }
+    } else {
+      setTranslatedReadBack(null)
+    }
+
     if (config?.voiceEnabled) {
       setTtsBusy(true)
       setSpeakingNow(true)
       try {
         const res = await api.speak({
-          text: sentence,
+          text: speakText,
           languageCode: lang,
-          speaker: config?.voiceSpeaker || 'roopa_hi_companion'
+          speaker: chosenSpeaker
         })
         setTtsResult(res)
         if (res?.ok) { soundFx.aiReady(); return }
@@ -303,6 +331,10 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
     setTtsResult(null)
     try {
       const wantSarvam = useSarvam || (aiMode && config?.sarvamEnabled)
+      setPrismInfo(null)
+      if (config?.prismEnabled) {
+        api.prismRoute(sentence).then((pr) => { if (pr?.ok) setPrismInfo(pr) }).catch(() => {})
+      }
       const d = await api.parse(sentence, lang, wantSarvam)
 
       if (d.intent === 'CONFIRM_YES' && pending.current) {
@@ -323,7 +355,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
 
       setDraft(d)
       pending.current = d
-      const spokenLine = (lang === 'hi-IN' && d.readBackDevanagari) ? d.readBackDevanagari : d.readBack
+      const spokenLine = d.readBackDevanagari || d.readBack
       await generateReadBack(spokenLine)
     } catch {
       soundFx.errorSoft()
@@ -341,7 +373,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       const updated = await api.correct(pending.current, correctionText)
       setDraft(updated)
       pending.current = updated
-      const spokenLine = (lang === 'hi-IN' && updated.readBackDevanagari) ? updated.readBackDevanagari : updated.readBack
+      const spokenLine = updated.readBackDevanagari || updated.readBack
       await generateReadBack(spokenLine)
     } catch {
       soundFx.errorSoft()
@@ -363,6 +395,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       soundFx.confirmSuccess()
       setSaved(visit)
       setDraft(null)
+      setPrismInfo(null)
       pending.current = null
       setText('')
       setMessage(null)
@@ -374,6 +407,34 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       setMessage('Record save nahi hua. Dobara koshish kijiye.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const handleDocScan = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setDocAiBusy(true)
+    setDocAiInfo(null)
+    setMessage('Sarvam Document AI (sarvam-vision-v1) MCP card / slip scan kar raha hai…')
+    try {
+      const res = await api.extractDocument(file, lang === 'en-IN' ? 'en-IN' : lang)
+      setDocAiInfo(res)
+      if (res?.ok && res.draft) {
+        soundFx.aiReady()
+        setDraft(res.draft)
+        pending.current = res.draft
+        setMessage(null)
+        await generateReadBack(res.draft.readBackDevanagari || res.draft.readBack)
+      } else {
+        soundFx.errorSoft()
+        setMessage(res?.error || 'Document AI could not read this file.')
+      }
+    } catch (err) {
+      soundFx.errorSoft()
+      setMessage('Document AI scan error: ' + err.message)
+    } finally {
+      setDocAiBusy(false)
     }
   }
 
@@ -394,17 +455,17 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
         : 'Bolkar record karein'
 
   const orbSub = listening
-    ? (micMode === 'saaras'
-      ? 'Sarvam Saaras v4 recording (max 30s) — tap again when finished speaking.'
+    ? ((micMode === 'saaras' || micMode === 'dictate')
+      ? (micMode === 'dictate' ? 'Sarvam Dictate clean capture (max 30s) — tap again when finished.' : 'Sarvam Saaras v4 recording (max 30s) — tap again when finished speaking.')
       : 'Browser mic listening — pause 2s or tap to finish.')
-    : 'Speak any real visit in Hindi, Marathi, or Hinglish. New people and mother-child links register automatically.'
+    : 'Speak in any of 10 Indian languages or Hinglish, or scan a paper MCP card below. New families and mother-child links register automatically.'
 
   return (
     <>
       <VoiceOrb
         state={orbState}
         analyser={analyserNode}
-        timerText={listening ? `${formatTimer(seconds)}${micMode === 'saaras' ? ' / 00:30' : ''}` : ''}
+        timerText={listening ? `${formatTimer(seconds)}${(micMode === 'saaras' || micMode === 'dictate') ? ' / 00:30' : ''}` : ''}
         label={orbLabel}
         sublabel={orbSub}
         onClick={listening ? stopListening : () => startListening(false)}
@@ -421,6 +482,15 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
             onClick={() => { soundFx.tap(); setMicMode('saaras') }}
           >
             <Radio size={12} style={{ marginRight: 4 }} />Saaras v4 Mic
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={micMode === 'dictate'}
+            disabled={!config?.dictateEnabled}
+            onClick={() => { soundFx.tap(); setMicMode('dictate') }}
+          >
+            <Sparkles size={12} style={{ marginRight: 4 }} />Dictate (Clean)
           </button>
           <button
             type="button"
@@ -453,7 +523,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
 
       {sttTelemetry?.ok && (
         <div className="banner teal" style={{ fontSize: 12.5 }}>
-          <strong>Saaras v4 Transcript</strong> · {sttTelemetry.latencyMs}ms
+          <strong>{sttTelemetry.provider || 'Saaras v4 Transcript'}</strong> · {sttTelemetry.latencyMs}ms
           {sttTelemetry.detectedLanguage ? ` · ${sttTelemetry.detectedLanguage}` : ''}
           {sttTelemetry.requestId ? ` · req ${sttTelemetry.requestId}` : ''}
         </div>
@@ -472,6 +542,10 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
               generateReadBack(line)
             }}
             regenerating={ttsBusy}
+            onReportIssue={(res) => {
+              const line = draft ? (draft.readBackDevanagari || draft.readBack) : text
+              onReportAudioIssue?.({ text: line, speaker: res.speaker, languageCode: res.languageCode, result: res })
+            }}
           />
         </div>
       )}
@@ -507,6 +581,50 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
         </div>
       )}
 
+      <div className="card" style={{ marginTop: 10 }}>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div className="grow">
+            <strong style={{ fontSize: 13 }}><Camera size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />Scan Paper MCP Card / Lab Slip (Document AI)</strong>
+            <div className="note">Uses <code>sarvam-vision-v1</code> to extract patient vitals &amp; open the Confirm Card for review.</div>
+          </div>
+          <label className="chip" style={{ cursor: docAiBusy ? 'wait' : 'pointer', whiteSpace: 'nowrap' }}>
+            {docAiBusy ? 'Scanning…' : 'Upload Photo / PDF'}
+            <input
+              type="file"
+              accept="image/*,application/pdf"
+              style={{ display: 'none' }}
+              disabled={docAiBusy || !config?.docAiEnabled}
+              onChange={handleDocScan}
+            />
+          </label>
+        </div>
+        {docAiInfo?.ok && (
+          <div className="note" style={{ marginTop: 6, color: 'var(--teal)' }}>
+            Document AI extracted via <code>{docAiInfo.model}</code> (job {docAiInfo.jobId}, {docAiInfo.latencyMs}ms). Review &amp; confirm below.
+          </div>
+        )}
+      </div>
+
+      {translatedReadBack && (
+        <div className="banner teal" style={{ marginTop: 8 }}>
+          <strong><Languages size={13} style={{ verticalAlign: '-2px' }} /> Mayura Translated Read-Back ({translatedReadBack.lang} · {translatedReadBack.latencyMs}ms):</strong>
+          <div style={{ marginTop: 4 }}>{translatedReadBack.text}</div>
+        </div>
+      )}
+
+      {prismInfo?.ok && (
+        <div className="banner teal" style={{ marginTop: 8 }}>
+          <strong>Sarvam Prism Intake Guard</strong> ({prismInfo.latencyMs}ms · {prismInfo.inputTokens} in / 0 out tokens):
+          {' '}Intent <code>{prismInfo.utteranceKind}</code> ({Math.round((prismInfo.utteranceConfidence || 0) * 100)}%)
+          {' '}· Completeness <code>{prismInfo.completenessScore}/3</code>
+          {prismInfo.separationReviewFlag && (
+            <div style={{ marginTop: 4, fontWeight: 700, color: 'var(--stamp)' }}>
+              Mother + Baby both detected ({Math.round((prismInfo.mentionsBothMotherAndBabyProb || 0) * 100)}%) — verify separate Mother/Child records below.
+            </div>
+          )}
+        </div>
+      )}
+
       {draft && (
         <ConfirmCard
           draft={draft}
@@ -517,7 +635,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
           onConfirm={save}
           onCorrect={startCorrection}
           correcting={correctionMode && listening}
-          onCancel={() => { window.speechSynthesis?.cancel(); setSpeakingNow(false); setDraft(null); pending.current = null; setTtsResult(null) }}
+          onCancel={() => { window.speechSynthesis?.cancel(); setSpeakingNow(false); setDraft(null); setPrismInfo(null); pending.current = null; setTtsResult(null) }}
           busy={busy}
         />
       )}

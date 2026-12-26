@@ -24,8 +24,13 @@ sarvam:
   api-key: ${SARVAM_API_KEY:}
   llm-model: ${SARVAM_LLM_MODEL:sarvam-105b}
   llm-base-url: ${SARVAM_LLM_BASE_URL:https://api.sarvam.ai/v2/chat/completions}
+  token-factory-model: ${SARVAM_TOKEN_FACTORY_MODEL:deepseekv4.1-flash-1214}
+  prism-model: ${SARVAM_PRISM_MODEL:sarvam-prism}
   stt-model: ${SARVAM_STT_MODEL:saaras:v4}
   stt-mode: ${SARVAM_STT_MODE:codemix}
+  dictate-model: ${SARVAM_DICTATE_MODEL:dictate-v1-2026-11-05}
+  translate-model: ${SARVAM_TRANSLATE_MODEL:mayura:v1}
+  doc-ai-model: ${SARVAM_DOC_AI_MODEL:sarvam-vision-v1}
   tts-model: ${SARVAM_TTS_MODEL:bulbul:v4-pro}
   tts-language: ${SARVAM_TTS_LANGUAGE:hi-IN}
   tts-speaker: ${SARVAM_TTS_SPEAKER:roopa_hi_companion}
