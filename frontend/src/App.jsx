@@ -41,6 +41,8 @@ export default function App() {
   const [sunlight, setSunlight] = useState(false)
   const [fxOn, setFxOn] = useState(true)
   const [labPrefill, setLabPrefill] = useState(null)
+  const [labSubtab, setLabSubtab] = useState('studio')
+  const [speakJump, setSpeakJump] = useState(null)
 
   const loadAll = () => {
     api.config()
@@ -118,7 +120,7 @@ export default function App() {
       {config && !drill && tab !== 'lab' && (
         <div className={`banner ${config.sarvamEnabled ? 'sarvam' : ''}`}>
           {config.sarvamEnabled
-            ? `Sarvam AI live: Saaras v4 STT + ${config.llmProvider || 'Sarvam-105B'} family/field extraction + ${config.voiceModel || 'bulbul:v4-pro'} read-back. Danger flags remain deterministic.`
+            ? `8 Sarvam AI products live: Saaras v4 · Dictate · Sarvam-105B · ${config.voiceModel || 'bulbul:v4-pro'} · Prism · Token Factory · Mayura (10 Indian langs) · Document AI. Clinical danger flags remain deterministic.`
             : 'SARVAM_API_KEY not configured on backend. Deterministic rules and browser speech fallback active.'}
         </div>
       )}
@@ -141,7 +143,12 @@ export default function App() {
           refreshKey={refreshKey}
           config={config}
           onStartVisit={() => { soundFx.tap(); setTab('speak') }}
-          onOpenTab={(t) => { soundFx.tap(); setTab(t) }}
+          onOpenTab={(t, opts) => {
+            soundFx.tap()
+            if (opts?.labSubtab) setLabSubtab(opts.labSubtab)
+            if (opts?.speakJump) setSpeakJump({ ...opts.speakJump, ts: Date.now() })
+            setTab(t)
+          }}
           onOpenHistory={(id) => setDrill({ type: 'history', id })}
           onDataChanged={afterSave}
         />
@@ -149,6 +156,7 @@ export default function App() {
       {!drill && tab === 'speak' && (
         <SpeakScreen
           config={config}
+          jumpAction={speakJump}
           onSaved={afterSave}
           onReportAudioIssue={openReportInLab}
         />
@@ -156,6 +164,7 @@ export default function App() {
       {!drill && tab === 'lab' && (
         <BulbulLabScreen
           config={config}
+          initialSubtab={labSubtab}
           prefillIssue={labPrefill}
           onClearPrefill={() => setLabPrefill(null)}
         />

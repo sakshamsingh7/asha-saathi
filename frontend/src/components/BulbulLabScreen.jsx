@@ -39,8 +39,10 @@ const INITIAL_RATINGS = {
   suggestedFix: ''
 }
 
-export default function BulbulLabScreen({ config, prefillIssue, onClearPrefill }) {
-  const [subtab, setSubtab] = useState('studio')
+export default function BulbulLabScreen({ config, initialSubtab, prefillIssue, onClearPrefill }) {
+  const [subtab, setSubtab] = useState(initialSubtab || 'studio')
+
+  useEffect(() => { if (initialSubtab) setSubtab(initialSubtab) }, [initialSubtab])
   const [catalog, setCatalog] = useState(null)
   const [runsData, setRunsData] = useState({ summary: null, runs: [] })
 

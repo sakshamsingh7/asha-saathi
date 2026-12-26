@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
   Mic, AlertTriangle, ClipboardCheck, Syringe, Search,
-  Users, Sparkles, UserPlus, Trash2, Baby, Heart, X
+  Users, Sparkles, UserPlus, Trash2, Baby, Heart, X,
+  Radio, Volume2, ShieldCheck, Layers, Languages, Camera
 } from 'lucide-react'
 import { api } from '../api.js'
 import { soundFx } from '../utils/soundFx.js'
@@ -121,6 +122,50 @@ export default function Dashboard({ refreshKey, config, onStartVisit, onOpenTab,
           <div className="sub">12 expressive tags · A/B/C speaker battle · {config?.voiceModel || 'bulbul:v4-pro'} evaluation &amp; exports</div>
         </span>
       </button>
+
+      <div className="card">
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+          <h2 style={{ margin: 0 }}>
+            <Sparkles size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+            Sarvam AI Stack (8 Live Products)
+          </h2>
+          <span className="pill-mini">Tap to launch</span>
+        </div>
+        <div className="sarvam-grid">
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak', { speakJump: { micMode: 'saaras' } })}>
+            <div className="st-head"><Radio size={14} /> <strong>Saaras v4</strong> <span className={`st-dot ${config?.cloudSpeechEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Code-mixed voice capture + DB keyterms</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak', { speakJump: { micMode: 'dictate' } })}>
+            <div className="st-head"><Mic size={14} /> <strong>Dictate</strong> <span className={`st-dot ${config?.dictateEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Clean dictation removing fillers &amp; restarts</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak')}>
+            <div className="st-head"><Sparkles size={14} /> <strong>Sarvam-105B</strong> <span className={`st-dot ${config?.sarvamEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">JSON vitals &amp; mother-child separation</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('lab', { labSubtab: 'studio' })}>
+            <div className="st-head"><Volume2 size={14} /> <strong>Bulbul v4 Pro</strong> <span className={`st-dot ${config?.voiceEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Expressive TTS · 12 tags · Voice Lab</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak')}>
+            <div className="st-head"><ShieldCheck size={14} /> <strong>Sarvam Prism</strong> <span className={`st-dot ${config?.prismEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Non-clinical intake guard &amp; split alerts</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('lab', { labSubtab: 'tf' })}>
+            <div className="st-head"><Layers size={14} /> <strong>Token Factory</strong> <span className={`st-dot ${config?.tokenFactoryEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Script Coach &amp; 105B vs Flash Arena</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak')}>
+            <div className="st-head"><Languages size={14} /> <strong>Mayura · 10 Langs</strong> <span className={`st-dot ${config?.translateEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">10 Indian languages read-back &amp; handover</div>
+          </button>
+          <button type="button" className="sarvam-tile" onClick={() => onOpenTab('speak', { speakJump: { scrollTo: 'docAi' } })}>
+            <div className="st-head"><Camera size={14} /> <strong>Document AI</strong> <span className={`st-dot ${config?.docAiEnabled ? 'on' : ''}`} /></div>
+            <div className="st-sub">Scan paper MCP card / lab slip to Confirm</div>
+          </button>
+        </div>
+      </div>
 
       <div className="tile-grid">
         <button type="button" className={`tile ${overdue > 0 ? 'urgent' : ''}`} onClick={() => onOpenTab('due')}>

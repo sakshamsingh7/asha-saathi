@@ -26,7 +26,7 @@ function formatTimer(sec) {
   return `${m}:${s}`
 }
 
-export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
+export default function SpeakScreen({ config, jumpAction, onSaved, onReportAudioIssue }) {
   const [lang, setLang] = useState('hi-IN')
   const [text, setText] = useState('')
   const [micMode, setMicMode] = useState('saaras')
@@ -581,7 +581,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
         </div>
       )}
 
-      <div className="card" style={{ marginTop: 10 }}>
+      <div ref={docCardRef} className="card" style={{ marginTop: 10 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div className="grow">
             <strong style={{ fontSize: 13 }}><Camera size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />Scan Paper MCP Card / Lab Slip (Document AI)</strong>
