@@ -92,7 +92,8 @@ class AshaSaathiCoreTests {
 
         // 4. Stale ANC due reminders must NOT fire for POSTNATAL mother
         List<DueItem> due = scheduleService.dueList(LocalDate.now());
-        boolean nehaAncDue = due.stream().anyMatch(it -> neha.id.equals(it.beneficiaryId) && "ANC".equals(it.kind));
+        final Long nehaId = neha.id;
+        boolean nehaAncDue = due.stream().anyMatch(it -> nehaId.equals(it.beneficiaryId) && "ANC".equals(it.kind));
         assertFalse(nehaAncDue, "POSTNATAL mother must not receive stale ANC due alerts");
     }
 
