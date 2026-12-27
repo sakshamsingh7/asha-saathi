@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Radio, Sparkles, ShieldCheck, Camera, Languages } from 'lucide-react'
+import { Radio, Sparkles, ShieldCheck, Camera, Upload, Languages, RefreshCw, X } from 'lucide-react'
 import { api } from '../api.js'
 import { soundFx } from '../utils/soundFx.js'
 import VoiceOrb from './VoiceOrb.jsx'
@@ -41,6 +41,11 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   const [prismInfo, setPrismInfo] = useState(null)
   const [docAiBusy, setDocAiBusy] = useState(false)
   const [docAiInfo, setDocAiInfo] = useState(null)
+  const [docPreviewUrl, setDocPreviewUrl] = useState(null)
+  const [docFileName, setDocFileName] = useState(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraFacing, setCameraFacing] = useState('environment')
+  const [cameraError, setCameraError] = useState(null)
   const [translatedReadBack, setTranslatedReadBack] = useState(null)
   const [ttsResult, setTtsResult] = useState(null)
   const [ttsBusy, setTtsBusy] = useState(false)
@@ -59,6 +64,11 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   const accumulated = useRef('')
   const silenceTimer = useRef(null)
   const finalized = useRef(false)
+  const fileInputRef = useRef(null)
+  const nativeCameraInputRef = useRef(null)
+  const cameraVideoRef = useRef(null)
+  const cameraStreamRef = useRef(null)
+  const previewUrlRef = useRef(null)
 
   const refreshRoster = () => {
     api.beneficiaries().then(setBeneficiaries).catch(() => {})
@@ -94,6 +104,10 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   useEffect(() => {
     return () => {
       cleanupAudioCapture()
+      stopCameraStream()
+      if (previewUrlRef.current) {
+        try { URL.revokeObjectURL(previewUrlRef.current) } catch { /* ignore */ }
+      }
       clearInterval(timerRef.current)
       if (silenceTimer.current) clearTimeout(silenceTimer.current)
       if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
@@ -410,10 +424,36 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
     }
   }
 
-  const handleDocScan = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+  const stopCameraStream = () => {
+    try { cameraStreamRef.current?.getTracks().forEach((t) => t.stop()) } catch { /* ignore */ }
+    cameraStreamRef.current = null
+    if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null
+  }
+
+  const clearDocPreview = () => {
+    if (previewUrlRef.current) {
+      try { URL.revokeObjectURL(previewUrlRef.current) } catch { /* ignore */ }
+      previewUrlRef.current = null
+    }
+    setDocPreviewUrl(null)
+    setDocFileName(null)
+    setDocAiInfo(null)
+  }
+
+  const processDocFile = async (file) => {
     if (!file) return
+    if (previewUrlRef.current) {
+      try { URL.revokeObjectURL(previewUrlRef.current) } catch { /* ignore */ }
+      previewUrlRef.current = null
+    }
+    if (file.type && file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file)
+      previewUrlRef.current = url
+      setDocPreviewUrl(url)
+    } else {
+      setDocPreviewUrl(null)
+    }
+    setDocFileName(file.name || 'mcp-card.jpg')
     setDocAiBusy(true)
     setDocAiInfo(null)
     setMessage('Sarvam Document AI (sarvam-vision-v1) MCP card / slip scan kar raha hai…')
@@ -436,6 +476,80 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
     } finally {
       setDocAiBusy(false)
     }
+  }
+
+  const handleDocScan = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    await processDocFile(file)
+  }
+
+  const startCameraStream = async (facing = cameraFacing) => {
+    setCameraError(null)
+    stopCameraStream()
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraOpen(false)
+      nativeCameraInputRef.current?.click()
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      })
+      cameraStreamRef.current = stream
+      setCameraOpen(true)
+      setTimeout(() => {
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream
+          cameraVideoRef.current.play().catch(() => {})
+        }
+      }, 40)
+    } catch {
+      // Graceful fallback to native camera picker if webcam permission denied or unavailable
+      setCameraOpen(false)
+      setCameraError('Live camera access denied — opening device camera/file picker instead.')
+      nativeCameraInputRef.current?.click()
+    }
+  }
+
+  const closeCameraModal = () => {
+    stopCameraStream()
+    setCameraOpen(false)
+    setCameraError(null)
+  }
+
+  const flipCamera = () => {
+    const next = cameraFacing === 'environment' ? 'user' : 'environment'
+    setCameraFacing(next)
+    startCameraStream(next)
+  }
+
+  const captureCameraPhoto = () => {
+    const video = cameraVideoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('Camera is still warming up — wait 1 second and tap Capture again.')
+      return
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    soundFx.tap()
+    canvas.toBlob(async (blob) => {
+      closeCameraModal()
+      if (!blob) {
+        setMessage('Photo capture failed. Please retry or use Upload Photo / PDF.')
+        return
+      }
+      const capturedFile = new File([blob], `mcp-card-${Date.now()}.jpg`, { type: 'image/jpeg' })
+      await processDocFile(capturedFile)
+    }, 'image/jpeg', 0.92)
   }
 
   const orbState = listening
@@ -582,28 +696,109 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       )}
 
       <div className="card" style={{ marginTop: 10 }}>
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div className="row wrap" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div className="grow">
-            <strong style={{ fontSize: 13 }}><Camera size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />Scan Paper MCP Card / Lab Slip (Document AI)</strong>
-            <div className="note">Uses <code>sarvam-vision-v1</code> to extract patient vitals &amp; open the Confirm Card for review.</div>
+            <strong style={{ fontSize: 13 }}><Camera size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />Scan Paper MCP Card / Lab Slip (Document AI)</strong>
+            <div className="note">Snap live with your camera or upload a photo/PDF — <code>sarvam-vision-v1</code> extracts vitals straight into the Confirm Card.</div>
           </div>
-          <label className="chip" style={{ cursor: docAiBusy ? 'wait' : 'pointer', whiteSpace: 'nowrap' }}>
-            {docAiBusy ? 'Scanning…' : 'Upload Photo / PDF'}
+          <div className="doc-ai-actions">
+            <button
+              type="button"
+              className="chip-sm primary"
+              disabled={docAiBusy || !config?.docAiEnabled}
+              onClick={() => { soundFx.tap(); startCameraStream(cameraFacing) }}
+            >
+              <Camera size={13} /> {docAiBusy ? 'Scanning…' : 'Take Photo'}
+            </button>
+            <button
+              type="button"
+              className="chip-sm"
+              disabled={docAiBusy || !config?.docAiEnabled}
+              onClick={() => { soundFx.tap(); fileInputRef.current?.click() }}
+            >
+              <Upload size={13} /> Upload Photo / PDF
+            </button>
             <input
+              ref={fileInputRef}
               type="file"
               accept="image/*,application/pdf"
               style={{ display: 'none' }}
               disabled={docAiBusy || !config?.docAiEnabled}
               onChange={handleDocScan}
             />
-          </label>
+            <input
+              ref={nativeCameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              style={{ display: 'none' }}
+              disabled={docAiBusy || !config?.docAiEnabled}
+              onChange={handleDocScan}
+            />
+          </div>
         </div>
-        {docAiInfo?.ok && (
+
+        {(docPreviewUrl || docFileName) && (
+          <div className="doc-preview-bar">
+            {docPreviewUrl && (
+              <img src={docPreviewUrl} alt="Captured MCP card preview" className="camera-preview-thumb" />
+            )}
+            <div className="grow">
+              <div style={{ fontSize: 12.5, fontWeight: 700 }}>{docFileName}</div>
+              <div className="note" style={{ margin: 0 }}>
+                {docAiBusy
+                  ? 'Running Sarvam Document AI (sarvam-vision-v1) OCR & structured extraction…'
+                  : docAiInfo?.ok
+                    ? `Extracted via ${docAiInfo.model} (job ${docAiInfo.jobId}, ${docAiInfo.latencyMs}ms). Review & confirm below.`
+                    : 'Ready for extraction.'}
+              </div>
+            </div>
+            {!docAiBusy && (
+              <button type="button" className="chip-sm" onClick={clearDocPreview} aria-label="Clear preview">
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {cameraError && !cameraOpen && (
+          <div className="note" style={{ marginTop: 6, color: 'var(--amber)' }}>{cameraError}</div>
+        )}
+
+        {docAiInfo?.ok && !docPreviewUrl && !docFileName && (
           <div className="note" style={{ marginTop: 6, color: 'var(--teal)' }}>
             Document AI extracted via <code>{docAiInfo.model}</code> (job {docAiInfo.jobId}, {docAiInfo.latencyMs}ms). Review &amp; confirm below.
           </div>
         )}
       </div>
+
+      {cameraOpen && (
+        <div className="camera-modal-backdrop" role="dialog" aria-modal="true" aria-label="MCP Card Camera Capture">
+          <div className="camera-modal">
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <strong style={{ fontSize: 14 }}><Camera size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />Capture Paper MCP Card / Lab Slip</strong>
+              <button type="button" className="chip-sm" onClick={closeCameraModal} aria-label="Close camera">
+                <X size={13} /> Close
+              </button>
+            </div>
+            <div className="camera-stage">
+              <video ref={cameraVideoRef} autoPlay playsInline muted className="camera-video" />
+              <div className="camera-guide" aria-hidden="true">
+                <span>Align MCP Card / Lab Slip inside frame</span>
+              </div>
+            </div>
+            {cameraError && <p className="note" style={{ color: 'var(--stamp)', marginTop: 6 }}>{cameraError}</p>}
+            <div className="row wrap" style={{ marginTop: 10, gap: 8 }}>
+              <button type="button" className="action teal grow" onClick={captureCameraPhoto}>
+                <Camera size={15} /> Capture &amp; Scan with Sarvam Vision
+              </button>
+              <button type="button" className="action quiet" onClick={flipCamera}>
+                <RefreshCw size={14} /> Flip
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {translatedReadBack && (
         <div className="banner teal" style={{ marginTop: 8 }}>
