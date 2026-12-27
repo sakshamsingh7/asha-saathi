@@ -32,6 +32,10 @@ public class VisitService {
             Map.entry("swelling", "सूजन"),
             Map.entry("fits", "दौरा"),
             Map.entry("high_fever", "तेज़ बुखार"),
+            Map.entry("upper_abdomen_pain", "पेट के ऊपर तेज़ दर्द"),
+            Map.entry("dizziness", "चक्कर आना"),
+            Map.entry("reduced_movement", "बच्चे की हलचल कम होना"),
+            Map.entry("foul_discharge", "बदबूदार पानी या स्राव"),
             Map.entry("breathlessness", "साँस फूलना"),
             Map.entry("pallor", "पीलापन"),
             Map.entry("not_feeding", "दूध नहीं पी रहा"),
@@ -225,9 +229,13 @@ public class VisitService {
                 b.motherId = mother.id;
                 if ((b.village == null || b.village.isBlank()) && mother.village != null) b.village = mother.village;
             }
-            if (("NEWBORN".equals(resolvedType) || "CHILD".equals(resolvedType)) && d.scheduleDay != null) {
-                b.birthDate = visitDate.minusDays(d.scheduleDay);
-                if ("NEWBORN".equals(resolvedType)) b.deliveryDate = b.birthDate;
+            if ("NEWBORN".equals(resolvedType) || "CHILD".equals(resolvedType)) {
+                if (d.scheduleDay != null) {
+                    b.birthDate = visitDate.minusDays(d.scheduleDay);
+                } else if ("NEWBORN".equals(resolvedType)) {
+                    b.birthDate = visitDate;
+                }
+                if ("NEWBORN".equals(resolvedType) && b.birthDate != null) b.deliveryDate = b.birthDate;
             }
             if (d.deliveryPlace != null) b.deliveryPlace = d.deliveryPlace;
             if ("PREGNANT".equals(resolvedType) && d.pregnancyMonth != null) {
@@ -366,6 +374,21 @@ public class VisitService {
         v.visitDate = LocalDate.now();
         v.rawText = "[follow-up marked complete] " + (note == null ? "" : note);
         v.severity = "NONE";
+        if ("IMMUNIZATION".equals(v.kind)) {
+            v.actions = "dose_given,bcg_checked";
+            v.incentiveCodes = "IMMUNIZATION_DOSE";
+        } else if ("HBNC".equals(v.kind)) {
+            if (b != null && b.birthDate != null) {
+                v.scheduleDay = (int) Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(b.birthDate, v.visitDate));
+            }
+            v.incentiveCodes = "HBNC_SET";
+        } else if ("ANC".equals(v.kind)) {
+            v.incentiveCodes = "ANC_VISIT";
+        } else if ("HBYC".equals(v.kind)) {
+            v.incentiveCodes = "HBYC_VISIT";
+        } else if ("NCD".equals(v.kind)) {
+            v.incentiveCodes = "NCD_SCREENING";
+        }
         Visit saved = visits.save(v);
         audit.save(new AuditEntry("FOLLOWUP_MARKED_COMPLETE", saved.id,
                 (b == null ? "Unknown" : b.name) + " | " + v.kind + " | " + (note == null ? "completed" : note)));

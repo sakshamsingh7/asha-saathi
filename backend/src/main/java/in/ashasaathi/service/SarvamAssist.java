@@ -71,9 +71,11 @@ public class SarvamAssist {
             hb (number, haemoglobin g/dL)
             sugar (number, blood glucose mg/dL)
             symptoms (array of strings, ONLY from: bleeding, severe_headache, blurred_vision,
-              swelling, fits, high_fever, breathlessness, pallor, not_feeding, weak_cry,
+              swelling, fits, high_fever, upper_abdomen_pain, breathlessness, pallor, dizziness,
+              reduced_movement, foul_discharge, not_feeding, weak_cry,
               fast_breathing, yellow_palms_soles, pus_skin, umbilicus_discharge, cold_to_touch,
-              cough_2weeks, haemoptysis, weight_loss, night_sweats, chest_pain)
+              cough_2weeks, haemoptysis, weight_loss, night_sweats, chest_pain; map Hindi/Hinglish
+              like 'peron me soojan'/'sujan' -> swelling, 'tez bukhar'/'high fever' -> high_fever)
             actions (array of strings, ONLY from: ifa_given, calcium_given, tt_given, counselled,
               referred, escorted, weighed, bcg_checked, breastfeeding_counselled, registered,
               condom_given, pills_given, iucd_counselled, injectable_given,

@@ -9,6 +9,7 @@ public class DueItem {
     public String type;
     public String kind;
     public String task;
+    public String normNote;
     public LocalDate dueDate;
     public long daysLate;
     /** OVERDUE | TODAY | UPCOMING */

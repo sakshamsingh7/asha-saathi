@@ -40,43 +40,83 @@ public class VoiceParser {
             "taap", "normal", "garbh", "garbha", "garodar", "garodara", "pregnant", "pregnancy",
             "registration", "rajistreshana", "record", "checkup", "jaanch", "janch", "iron", "hb",
             "goli", "golia", "kam", "theek", "thik", "sab", "saba", "koi", "problem", "complaint",
-            "complaints", "delivery", "anc", "asha", "anm", "phc", "sujan", "sujana", "suj"
+            "complaints", "delivery", "anc", "asha", "anm", "phc", "sujan", "sujana", "soojan", "suj", "peron", "pairon", "pairo", "high"
     ));
 
     static {
-        // --- maternal danger signs: MCP card, in Hindi, Marathi and English ---
-        SYMPTOMS.put("bleeding", new String[]{"khoon", "khun", "khuna", "rakt", "raktasrav", "bleeding", "blood aa", "spotting"});
-        SYMPTOMS.put("severe_headache", new String[]{"sir dard", "sar dard", "sira darda", "headache", "doke dukh", "dokedukhi", "head pain"});
-        SYMPTOMS.put("blurred_vision", new String[]{"dhundhla", "dhundla", "dhundhala", "blur", "kam dikh", "disat nahi", "vision"});
-        SYMPTOMS.put("swelling", new String[]{"sujan", "sujana", "suj ", "sujaa", "swelling", "swollen", "edema", "pay suj"});
-        SYMPTOMS.put("fits", new String[]{"daura", "jhatke", "jhatake", "mirgi", "fits", "convulsion", "seizure", "aakadi"});
-        SYMPTOMS.put("high_fever", new String[]{"tez bukhar", "tej bukhara", "high fever", "bukhar hai", "bukhara", "fever", "taap aahe", "jvar"});
-        SYMPTOMS.put("breathlessness", new String[]{"saans", "sansa", "sans phool", "breathless", "dam phool", "shvas", "dama lag"});
-        SYMPTOMS.put("pallor", new String[]{"pila", "peela", "pilapan", "pandhuraka", "pale", "pallor", "khoon ki kami", "anaemia", "anemia"});
-        SYMPTOMS.put("reduced_movement", new String[]{"hilna band", "movement kam", "hal nahi", "reduced movement", "halachal"});
-        SYMPTOMS.put("foul_discharge", new String[]{"badbu", "badabu", "foul", "discharge", "pani ja", "paani aa raha"});
+        // --- maternal & general danger signs: brand-new v2 lexicon (Hindi, Hinglish, Marathi, English) ---
+        SYMPTOMS.put("bleeding", new String[]{
+                "khoon", "khun", "khuna", "rakt", "raktasrav", "raktasraav", "bleeding", "blood aa", "spotting", "khoon beh"
+        });
+        SYMPTOMS.put("severe_headache", new String[]{
+                "sir dard", "sar dard", "sira darda", "tez sir dard", "headache", "doke dukh", "dokedukhi", "head pain", "matha dard"
+        });
+        SYMPTOMS.put("blurred_vision", new String[]{
+                "dhundhla", "dhundla", "dhundhala", "blur", "kam dikh", "disat nahi", "vision", "andhera chha", "aankhon ke aage"
+        });
+        SYMPTOMS.put("swelling", new String[]{
+                "soojan", "sujan", "sujana", "soojana", "sooj ", "suj ", "sujaa", "soojaa",
+                "peron me soojan", "pairon me soojan", "peron mein soojan", "pairon mein sujan",
+                "pairo me sujan", "pairo me soojan", "pairo mein sujan", "pair suj", "pay suj",
+                "chehre par sujan", "chehre pe soojan", "haath pair", "hath pair sujan",
+                "swelling", "swollen", "edema", "oedema", "pair phool", "per phool", "phool gaye", "sujan aa"
+        });
+        SYMPTOMS.put("fits", new String[]{
+                "daura", "daure", "jhatke", "jhatake", "mirgi", "fits", "convulsion", "seizure", "aakadi", "behosh", "behoshi"
+        });
+        SYMPTOMS.put("high_fever", new String[]{
+                "high fever", "tez bukhar", "tej bukhar", "tej bukhara", "tez bukhara", "bukhar tez",
+                "bahut bukhar", "zyada bukhar", "jyada bukhar", "bukhar hai", "bukhar aa",
+                "bukhar", "bukhara", "fever", "taap aahe", "taap ", "jvar", "jwar", "badan garam"
+        });
+        SYMPTOMS.put("upper_abdomen_pain", new String[]{
+                "pet ke upar dard", "pet mein tez dard", "tez pet dard", "severe abdominal pain", "epigastric"
+        });
+        SYMPTOMS.put("breathlessness", new String[]{
+                "saans phool", "sans phool", "saans lene mein", "breathless", "dam phool", "shvas", "dama lag", "saans"
+        });
+        SYMPTOMS.put("pallor", new String[]{
+                "pila", "peela", "pilapan", "pandhuraka", "pale", "pallor", "khoon ki kami", "anaemia", "anemia"
+        });
+        SYMPTOMS.put("dizziness", new String[]{
+                "chakkar", "chakar", "dizzy", "dizziness", "sar ghoom", "sir ghoom"
+        });
+        SYMPTOMS.put("reduced_movement", new String[]{
+                "hilna band", "movement kam", "hal nahi", "reduced movement", "halachal", "bachcha hil nahi"
+        });
+        SYMPTOMS.put("foul_discharge", new String[]{
+                "badbu", "badabu", "badboodar", "foul", "discharge", "pani ja", "paani aa raha", "paani chhoot"
+        });
 
-        // --- newborn danger signs: HBNC job aid ---
-        SYMPTOMS.put("not_feeding", new String[]{"doodh nahi", "dudh nahi", "dudha pit nahi", "pi nahi raha", "feed nahi", "not feeding", "not able to feed", "refusing feed"});
-        SYMPTOMS.put("weak_cry", new String[]{"kamzor ro", "kamajora", "weak cry", "ro nahi raha", "radat nahi", "sust", "limp", "lethargic"});
-        SYMPTOMS.put("fast_breathing", new String[]{"saans tez", "tez saans", "shvas jald", "fast breathing", "difficult breathing", "hanf"});
-        SYMPTOMS.put("yellow_palms_soles", new String[]{"peelapan", "pilapana", "pilia", "piliya", "kavil", "jaundice", "yellow", "peele"});
+        // --- newborn danger signs: MoHFW HBNC / IMNCI job aid ---
+        SYMPTOMS.put("not_feeding", new String[]{
+                "doodh nahi", "dudh nahi", "dudha pit nahi", "pi nahi raha", "pee nahi raha",
+                "feed nahi", "not feeding", "not able to feed", "refusing feed"
+        });
+        SYMPTOMS.put("weak_cry", new String[]{
+                "kamzor ro", "kamajora", "weak cry", "ro nahi raha", "radat nahi", "sust", "limp", "lethargic"
+        });
+        SYMPTOMS.put("fast_breathing", new String[]{
+                "saans tez", "tez saans", "shvas jald", "fast breathing", "difficult breathing", "hanf", "pasli chal"
+        });
+        SYMPTOMS.put("yellow_palms_soles", new String[]{
+                "peelapan", "pilapana", "pilia", "piliya", "peeliya", "kavil", "jaundice", "yellow", "peele"
+        });
         SYMPTOMS.put("pus_skin", new String[]{"phunsi", "phunasi", "pustule", "daane", "rash", "pus"});
         SYMPTOMS.put("umbilicus_discharge", new String[]{"nabhi", "naabhi", "umbilic", "cord se", "bemba"});
         SYMPTOMS.put("eye_discharge", new String[]{"aankh se paani", "ankha", "eye discharge", "aankh pak", "dola"});
         SYMPTOMS.put("convulsion", new String[]{"bachche ko daura", "convulsion", "aakadi ye"});
         SYMPTOMS.put("cold_to_touch", new String[]{"thanda", "thandaa", "cold to touch", "badan thanda", "gar thand", "anga thanda"});
 
-        // --- name cues for Indian full-name patterns ---
-        // "mina varma ke ghar" → capture "mina" via pass-2 cue regex already;
-        // but "mina varma ke ghara" produces mina as first token and varma
-        // second — these should both be caught by pass-2 "ke ghar" pattern
-        // which captures EVERYTHING before "ke ghar" up to the first space.
-        // If pass-2 only gets "mina" we keep surname in notes not as separate field.
-
         // --- TB presumptive symptoms: NTEP case definition ---
-        SYMPTOMS.put("cough_2weeks", new String[]{"do hafte se khansi", "khansi do hafte", "lambi khansi", "persistent cough", "cough for two weeks", "khasi kai dinon se", "hafton se khasi"});
-        SYMPTOMS.put("haemoptysis", new String[]{"khoon ki khansi", "khoon wali khansi", "blood in cough", "khoon aata khansi", "blood in sputum", "balgam mein khoon"});
+        SYMPTOMS.put("cough_2weeks", new String[]{
+                "do hafte se khansi", "khansi do hafte", "lambi khansi", "persistent cough",
+                "cough for two weeks", "khasi kai dinon se", "hafton se khasi", "2 hafte se khansi"
+        });
+        SYMPTOMS.put("haemoptysis", new String[]{
+                "khoon ki khansi", "khoon wali khansi", "blood in cough", "khoon aata khansi",
+                "blood in sputum", "balgam mein khoon"
+        });
         SYMPTOMS.put("weight_loss", new String[]{"wazan kam", "vajan ghatla", "vajan kam ho raha", "weight loss", "vajan ghata"});
         SYMPTOMS.put("night_sweats", new String[]{"raat ko paseena", "raatri ghaam", "night sweats", "raat mein paseena"});
         SYMPTOMS.put("chest_pain", new String[]{"chati mein dard", "chest pain", "chhati dukh", "seene mein dard"});
@@ -102,9 +142,9 @@ public class VoiceParser {
         ACTIONS.put("fp_counselled", new String[]{"pariwar niyojan", "family planning samjhaya", "family planning counsel", "kutumb niyojan"});
 
         // --- immunization given today ---
-        ACTIONS.put("dose_given", new String[]{"teeka laga", "teeka diya", "teeka hona", "teeka lagwana",
-                "teeka lagana", "tika hona", "tika lagwana", "vaccine diya", "lasikaran kiya",
-                "bcg diya", "opv diya", "penta diya", "dose diya"});
+        ACTIONS.put("dose_given", new String[]{"teeka laga", "teeka lag gaya", "tika lag gaya", "teeka diya", "teeka ho gaya", "tika ho gaya",
+                "teeka hona", "teeka lagwana", "teeka lagana", "tika hona", "tika lagwana", "vaccine diya", "vaccine lag",
+                "lasikaran kiya", "bcg diya", "bcg lag", "opv diya", "opv lag", "penta diya", "penta lag", "dose diya", "vaccination done"});
 
         String[] hi = {"shunya", "ek", "do", "teen", "tin", "char", "paanch", "panch", "pach",
                 "chhe", "chah", "sahaa", "saat", "sata", "aath", "atha", "nau", "nava", "das", "daha",
@@ -693,19 +733,87 @@ public class VoiceParser {
      * "pi nahi raha", "ro nahi raha" -- not feeding, not crying): the word
      * "nahi" there is the symptom, not a cancellation of it.
      */
-    private boolean negatedNear(String t, String[] cues) {
+    private static boolean negatedNear(String t, String[] cues) {
         for (String cue : cues) {
             String c = cue.trim();
             int i = t.indexOf(c);
             if (i < 0) continue;
-            String before = t.substring(Math.max(0, i - 20), i);
-            String after = t.substring(Math.min(t.length(), i + c.length()),
-                    Math.min(t.length(), i + c.length() + 20));
-            String context = before + " " + after;
-            if (context.contains("nahi") || context.contains("nahin") || context.contains("nast")
-                    || context.contains(" no ") || context.contains("not ") || context.contains("without")) return true;
+            // Bound negation window strictly to the SAME clause so "bukhar nahi hai, lekin peron me soojan hai"
+            // cancels fever WITHOUT cancelling swelling.
+            int clauseStart = Math.max(0, i - 24);
+            int clauseEnd = Math.min(t.length(), i + c.length() + 24);
+            String before = t.substring(clauseStart, i);
+            String after = t.substring(i + c.length(), clauseEnd);
+            before = sliceAfterLastClauseBreak(before);
+            after = sliceBeforeFirstClauseBreak(after);
+            String context = " " + before + " " + after + " ";
+            if (context.contains(" nahi") || context.contains(" nahin") || context.contains(" nast")
+                    || context.contains(" no ") || context.contains(" not ") || context.contains(" without ")) {
+                return true;
+            }
         }
         return false;
+    }
+
+    private static String sliceAfterLastClauseBreak(String s) {
+        String[] breaks = {",", ".", ";", " lekin ", " par ", " magar ", " aur ", " but ", " and "};
+        int cut = 0;
+        for (String br : breaks) {
+            int idx = s.lastIndexOf(br);
+            if (idx >= 0 && idx + br.length() > cut) cut = idx + br.length();
+        }
+        return s.substring(cut);
+    }
+
+    private static String sliceBeforeFirstClauseBreak(String s) {
+        String[] breaks = {",", ".", ";", " lekin ", " par ", " magar ", " aur ", " but ", " and "};
+        int cut = s.length();
+        for (String br : breaks) {
+            int idx = s.indexOf(br);
+            if (idx >= 0 && idx < cut) cut = idx;
+        }
+        return s.substring(0, cut);
+    }
+
+    /**
+     * Brand-new deterministic raw-text symptom safety scanner called by RulesEngine.
+     * Guarantees danger signs like "high fever" or "peron me soojan" are NEVER lost even if
+     * an LLM omits them from JSON. Respects clause-bounded negation and mother/baby separation.
+     */
+    public static List<String> scanRawTextSymptoms(String rawText, String intent, String beneficiaryType) {
+        List<String> found = new ArrayList<>();
+        if (rawText == null || rawText.isBlank()) return found;
+        String rom = Transliteration.romanise(rawText)
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[।]", ".")
+                .replaceAll("[^a-z0-9.,;/\\- ]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        boolean isChild = "HBNC".equals(intent) || "HBYC".equals(intent)
+                || "NEWBORN".equals(beneficiaryType) || "CHILD".equals(beneficiaryType);
+        boolean isMaternal = "ANC".equals(intent) || "PREGNANT".equals(beneficiaryType) || "POSTNATAL".equals(beneficiaryType);
+
+        for (Map.Entry<String, String[]> e : SYMPTOMS.entrySet()) {
+            String code = e.getKey();
+            String[] cues = e.getValue();
+            if (!containsAny(rom, cues)) continue;
+            if (negatedNear(rom, cues)) continue;
+
+            int idx = -1;
+            for (String cue : cues) {
+                int i = rom.indexOf(cue.trim());
+                if (i >= 0) { idx = i; break; }
+            }
+            if (idx >= 0) {
+                String before = rom.substring(Math.max(0, idx - 24), idx);
+                boolean motherCue = containsAny(before, MOTHER_MARKERS);
+                boolean babyCue = containsAny(before, BABY_MARKERS);
+                if (isChild && motherCue) continue;
+                if (isMaternal && babyCue) continue;
+            }
+            found.add(code);
+        }
+        return found;
     }
 
     private void inferIntentFromEvidence(Draft d, String t) {

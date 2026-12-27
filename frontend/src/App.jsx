@@ -168,6 +168,7 @@ export default function App() {
       )}
       {!drill && tab === 'due' && (
         <DueScreen
+          config={config}
           refreshKey={refreshKey}
           onOpenHistory={(id) => setDrill({ type: 'history', id })}
           onDataChanged={afterSave}

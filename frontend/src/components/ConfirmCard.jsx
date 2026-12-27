@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Mic as MicIcon, Volume2, Heart, Baby, ShieldCheck, Link2, UserPlus } from 'lucide-react'
+import { Mic as MicIcon, Volume2, Heart, Baby, ShieldCheck, Link2, UserPlus, AlertTriangle, Copy, Check } from 'lucide-react'
 
 const NUM = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
 const SRC_LABEL = { rules: 'extracted', sarvam: 'Sarvam-105B', correction: 'corrected', manual: 'manual' }
@@ -13,17 +13,23 @@ const SYMPTOM_LABELS = {
   bleeding: 'khoon aana',
   severe_headache: 'sir dard',
   blurred_vision: 'dhundhla dikhna',
-  swelling: 'sujan',
-  fits: 'daura',
+  swelling: 'peron/chehre par soojan',
+  fits: 'daura / behoshi',
   high_fever: 'tez bukhar',
+  upper_abdomen_pain: 'pet ke upar tez dard',
   breathlessness: 'saans phoolna',
   pallor: 'pilapan',
+  dizziness: 'chakkar aana',
+  reduced_movement: 'bachche ki halchal kam',
+  foul_discharge: 'badboodar paani/sraav',
   not_feeding: 'doodh nahi pi raha',
-  weak_cry: 'kamzor rona',
-  fast_breathing: 'saans tez',
-  yellow_palms_soles: 'peelapan',
+  weak_cry: 'kamzor rona / sust',
+  fast_breathing: 'saans tez / pasli chalna',
+  yellow_palms_soles: 'peeliya (peele talwe)',
   pus_skin: 'twacha par phunsi',
   umbilicus_discharge: 'nabhi se paani',
+  eye_discharge: 'aankh se paani',
+  convulsion: 'bachche ko daura',
   cold_to_touch: 'badan thanda',
   cough_2weeks: 'do hafte se khansi',
   haemoptysis: 'khoon wali khansi',
@@ -32,14 +38,22 @@ const SYMPTOM_LABELS = {
   chest_pain: 'chati mein dard'
 }
 
+const QUICK_MATERNAL_SYMPTOMS = [
+  'high_fever', 'swelling', 'severe_headache', 'blurred_vision', 'bleeding', 'fits', 'dizziness', 'breathlessness'
+]
+const QUICK_NEWBORN_SYMPTOMS = [
+  'high_fever', 'not_feeding', 'fast_breathing', 'weak_cry', 'cold_to_touch', 'yellow_palms_soles', 'umbilicus_discharge'
+]
+
 export default function ConfirmCard({
   draft, beneficiaries = [], disclaimer,
   onSpeak, onRecheck, onConfirm, onCancel, onCorrect, busy, correcting
 }) {
   const [d, setD] = useState(draft)
   const [dirty, setDirty] = useState(false)
+  const [copiedSlip, setCopiedSlip] = useState(false)
 
-  useEffect(() => { setD(draft); setDirty(false) }, [draft])
+  useEffect(() => { setD(draft); setDirty(false); setCopiedSlip(false) }, [draft])
 
   const set = (key, value) => {
     const nextSource = { ...(d.fieldSource ?? {}), [key]: 'manual' }
@@ -47,17 +61,61 @@ export default function ConfirmCard({
     setDirty(true)
   }
 
-  const recheck = async () => {
-    const updated = await onRecheck({ ...d, edited: true })
+  const recheck = async (overrideDraft) => {
+    const updated = await onRecheck({ ...(overrideDraft || d), edited: true })
     setD(updated)
     setDirty(false)
   }
 
+  const toggleSymptom = async (code) => {
+    const current = d.symptoms ?? []
+    const next = current.includes(code)
+      ? current.filter((x) => x !== code)
+      : [...current, code]
+    const updatedDraft = {
+      ...d,
+      symptoms: next,
+      edited: true,
+      fieldSource: { ...(d.fieldSource ?? {}), symptoms: 'manual' }
+    }
+    setD(updatedDraft)
+    setDirty(false)
+    await recheck(updatedDraft)
+  }
+
   const red = d.flags?.filter((f) => f.severity === 'RED') ?? []
+  const amber = d.flags?.filter((f) => f.severity === 'AMBER') ?? []
   const blocked = !d.beneficiaryName || !d.beneficiaryName.trim()
   const isChild = d.beneficiaryType === 'NEWBORN' || d.beneficiaryType === 'CHILD' || d.intent === 'HBNC' || d.intent === 'HBYC'
   const isMaternal = d.beneficiaryType === 'PREGNANT' || d.beneficiaryType === 'POSTNATAL' || d.intent === 'ANC'
   const registeredMothers = beneficiaries.filter((b) => b.type === 'PREGNANT' || b.type === 'POSTNATAL' || b.type === 'ADULT')
+  const quickChips = isChild ? QUICK_NEWBORN_SYMPTOMS : QUICK_MATERNAL_SYMPTOMS
+
+  const copyEmergencySlip = () => {
+    const vitals = [
+      d.bpSys && d.bpDia ? `BP ${d.bpSys}/${d.bpDia}` : null,
+      d.tempF ? `Temp ${d.tempF}°F` : null,
+      d.weightKg ? `Weight ${d.weightKg} kg` : null,
+      d.hb ? `Hb ${d.hb} g/dL` : null,
+      d.sugar ? `Sugar ${d.sugar} mg/dL` : null
+    ].filter(Boolean).join(' | ') || 'Not measured'
+    const syms = (d.symptoms ?? []).map((s) => SYMPTOM_LABELS[s] ?? s).join(', ') || 'None'
+    const alerts = red.map((f) => `- ${f.en} [${f.source}]`).join('\n')
+    const slip = [
+      '🚨 ASHA SAATHI — URGENT PHC / 108 REFERRAL SLIP',
+      `Patient: ${d.beneficiaryName || 'Unknown'} (${d.beneficiaryType || d.intent})`,
+      `Village: ${d.village || 'Not set'} | Visit Date: ${d.visitDate || ''}`,
+      `Vitals: ${vitals}`,
+      `Symptoms: ${syms}`,
+      'RED Danger Flags (MoHFW Rules):',
+      alerts,
+      'Note: Deterministic decision-support alert (not a diagnosis). Refer immediately to ANM/PHC/FRU.'
+    ].join('\n')
+    navigator.clipboard?.writeText(slip).then(() => {
+      setCopiedSlip(true)
+      setTimeout(() => setCopiedSlip(false), 2500)
+    }).catch(() => {})
+  }
 
   return (
     <div className="card">
@@ -73,10 +131,47 @@ export default function ConfirmCard({
         </div>
       </div>
 
+      {/* Prominent Top RED Emergency Referral Banner (impossible to miss!) */}
+      {red.length > 0 && (
+        <div className="red-alert-hero" role="alert">
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+            <div>
+              <div className="red-alert-title">
+                <AlertTriangle size={16} style={{ verticalAlign: '-3px', marginRight: 5 }} />
+                RED DANGER ALERT — TURANT PHC / 108 REFER KIJIYE ({red.length})
+              </div>
+              {red.map((f) => (
+                <div key={f.ruleId} style={{ marginTop: 6 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{f.hi}</div>
+                  <div style={{ fontSize: 11.5, opacity: 0.92 }}>{f.en} · <em>{f.source}</em></div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="row wrap" style={{ marginTop: 10, gap: 8 }}>
+            <button type="button" className="chip-sm" style={{ background: '#fff', color: '#991b1b', fontWeight: 700 }} onClick={copyEmergencySlip}>
+              {copiedSlip ? <><Check size={12} /> Referral Slip Copied</> : <><Copy size={12} /> Copy 108 / PHC Referral Slip</>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {red.length === 0 && amber.length > 0 && (
+        <div className="flag AMBER" role="alert" style={{ marginBottom: 10 }}>
+          <strong>AMBER CAUTION ({amber.length}) — ANM / Follow-up Review Needed</strong>
+          {amber.map((f) => (
+            <div key={f.ruleId} style={{ marginTop: 4 }}>
+              <div>{f.hi}</div>
+              <small>{f.en} · {f.source}</small>
+            </div>
+          ))}
+        </div>
+      )}
+
       {d.sarvamUsed && (
         <div className="flag INFO">
           <strong>Sarvam-105B structured extraction applied</strong>
-          <small>Danger signs come strictly from deterministic rules, never from the LLM.</small>
+          <small>Danger signs come strictly from deterministic MoHFW rules, never from the LLM.</small>
         </div>
       )}
 
@@ -160,7 +255,6 @@ export default function ConfirmCard({
           <input id="village" value={d.village ?? ''} placeholder="Optional" onChange={(e) => set('village', e.target.value)} />
         </div>
 
-        {/* Mother Linking Controls whenever this record is a NEWBORN or CHILD */}
         {isChild && (
           <div className="full mother-link-box">
             <label htmlFor="mother-select">
@@ -250,20 +344,21 @@ export default function ConfirmCard({
         </div>
       </div>
 
-      {d.symptoms?.length > 0 && (
-        <>
-          <h3>Recorded Symptoms</h3>
-          <div className="row wrap">
-            {d.symptoms.map((s) => (
-              <button key={s} type="button" className="chip" aria-pressed="true"
-                      onClick={() => { set('symptoms', d.symptoms.filter((x) => x !== s)) }}>
-                {SYMPTOM_LABELS[s] ?? s} ✕
-              </button>
-            ))}
-          </div>
-          <p className="note">Tap any incorrect symptom to remove it, then tap Recheck.</p>
-        </>
-      )}
+      <h3>Danger Signs &amp; Symptoms (Tap to add/remove — re-runs rules instantly)</h3>
+      <div className="row wrap" style={{ gap: 6 }}>
+        {(d.symptoms ?? []).map((s) => (
+          <button key={`on-${s}`} type="button" className="chip active-symptom" aria-pressed="true"
+                  onClick={() => toggleSymptom(s)}>
+            {SYMPTOM_LABELS[s] ?? s} ✕
+          </button>
+        ))}
+        {quickChips.filter((c) => !(d.symptoms ?? []).includes(c)).map((c) => (
+          <button key={`add-${c}`} type="button" className="chip"
+                  onClick={() => toggleSymptom(c)}>
+            + {SYMPTOM_LABELS[c] ?? c}
+          </button>
+        ))}
+      </div>
 
       {d.flags?.length > 0 && (
         <>
@@ -292,7 +387,7 @@ export default function ConfirmCard({
         <button type="button" className="action quiet" onClick={() => onSpeak(d.readBackDevanagari || d.readBack)}>
           <Volume2 size={14} /> Bulbul Pro Read-Back
         </button>
-        <button type="button" className="action quiet" onClick={recheck} disabled={busy}>Dobara jaanchiye</button>
+        <button type="button" className="action quiet" onClick={() => recheck()} disabled={busy}>Dobara jaanchiye</button>
       </div>
 
       <div className="row wrap" style={{ marginTop: 10 }}>
@@ -302,7 +397,7 @@ export default function ConfirmCard({
           onClick={() => onConfirm({ ...d, edited: dirty || d.edited })}
           disabled={busy || dirty || blocked}
         >
-          {red.length ? 'Confirm & Refer to ANM' : (d.isNewBeneficiary ? 'Register & Save Visit' : 'Haan, Sahi Hai — Save')}
+          {red.length ? 'Confirm & Refer to ANM / PHC' : (d.isNewBeneficiary ? 'Register & Save Visit' : 'Haan, Sahi Hai — Save')}
         </button>
         <button type="button" className="action quiet" onClick={onCancel}>Hata dijiye</button>
       </div>

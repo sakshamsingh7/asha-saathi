@@ -33,6 +33,8 @@ class AshaSaathiCoreTests {
     @Autowired private ScheduleService scheduleService;
     @Autowired private QueryService queryService;
     @Autowired private VoiceParser voiceParser;
+    @Autowired private RulesEngine rulesEngine;
+    @Autowired private ClaimService claimService;
     @Autowired private BeneficiaryRepository beneficiaries;
     @Autowired private VisitRepository visits;
     @Autowired private ObjectMapper mapper;
@@ -251,6 +253,144 @@ class AshaSaathiCoreTests {
         assertEquals("kavitha_te_narration", SarvamTranslateService.speakerForLanguage("te-IN", "roopa_hi_companion"));
         assertEquals("mrunal_mr_narration", SarvamTranslateService.speakerForLanguage("mr-IN", "roopa_hi_companion"));
         assertEquals("harpreet_pa_narration", SarvamTranslateService.speakerForLanguage("pa-IN", "roopa_hi_companion"));
+    }
+
+
+    @Test
+    void highFeverAndPeronMeSoojanAlwaysFiresRedAlertAndMarksHighRisk() {
+        String utterance = "Rampur ki Riya Tiwari ko high fever aur peron me soojan hai";
+        Draft d = voiceParser.parse(utterance, "hi-IN", beneficiaries.findAllByOrderByIdDesc());
+        d.beneficiaryName = "Riya Tiwari";
+        Draft preview = visitService.preview(d);
+
+        assertTrue(preview.symptoms.contains("high_fever"), "Must detect high_fever");
+        assertTrue(preview.symptoms.contains("swelling"), "Must detect peron me soojan as swelling");
+        assertTrue(preview.flags.stream().anyMatch(f -> "RED".equals(f.severity) && "MATERNAL_FEVER_SWELLING_RED".equals(f.ruleId)),
+                "Must fire MATERNAL_FEVER_SWELLING_RED");
+
+        Visit saved = visitService.confirm(preview);
+        assertEquals("RED", saved.severity);
+        assertTrue(saved.referred);
+        Beneficiary riya = beneficiaries.findById(saved.beneficiaryId).orElseThrow();
+        assertTrue(riya.highRisk);
+    }
+
+    @Test
+    void clauseBoundedNegationCancelsFeverWithoutCancellingSwelling() {
+        Draft d = voiceParser.parse("Neha ko bukhar nahi hai, lekin peron me soojan hai", "hi-IN", List.of());
+        d.beneficiaryName = "Neha";
+        d.intent = "ANC";
+        Draft preview = visitService.preview(d);
+
+        assertFalse(preview.symptoms.contains("high_fever"), "Negated fever must NOT be added");
+        assertTrue(preview.symptoms.contains("swelling"), "Swelling in next clause MUST be detected");
+        assertEquals("AMBER", rulesEngine.worstSeverity(preview.flags));
+    }
+
+    @Test
+    void postVisitScheduleDoesNotShowStaleOverdueAncOrCoveredHbncDay() {
+        // 1. Pregnant woman registered at 7th month today -> must NOT show overdue Month-3/Month-5 ANC
+        Draft anc = new Draft();
+        anc.intent = "ANC";
+        anc.beneficiaryName = "Sunita Devi";
+        anc.beneficiaryType = "PREGNANT";
+        anc.pregnancyMonth = 7;
+        anc.bpSys = 118;
+        anc.bpDia = 76;
+        anc.rawText = "Sunita Devi 7va mahina ANC";
+        Visit savedAnc = visitService.confirm(anc);
+
+        List<DueItem> dueAfterAnc = scheduleService.dueList(LocalDate.now());
+        final Long sunitaId = savedAnc.beneficiaryId;
+        boolean anyStaleAnc = dueAfterAnc.stream().anyMatch(it -> sunitaId.equals(it.beneficiaryId) && "ANC".equals(it.kind));
+        assertFalse(anyStaleAnc, "7th-month ANC logged today must not immediately show overdue ANC-1/2/3");
+
+        // 2. Newborn HBNC Day 3 logged today -> must advance cleanly to HBNC Day 7 (NOT Day 3)
+        Draft baby = new Draft();
+        baby.intent = "HBNC";
+        baby.beneficiaryName = "Vivaan";
+        baby.beneficiaryType = "NEWBORN";
+        baby.motherName = "Riya Tiwari";
+        baby.deliveryPlace = "FACILITY";
+        baby.scheduleDay = 3;
+        baby.weightKg = 2.9;
+        baby.rawText = "Riya Tiwari ke 3 din ke bete Vivaan ki HBNC visit";
+        Visit savedBaby = visitService.confirm(baby);
+
+        List<DueItem> dueAfterHbnc = scheduleService.dueList(LocalDate.now());
+        final Long vivaanId = savedBaby.beneficiaryId;
+        DueItem nextHbnc = dueAfterHbnc.stream()
+                .filter(it -> vivaanId.equals(it.beneficiaryId) && "HBNC".equals(it.kind))
+                .findFirst().orElse(null);
+        assertNotNull(nextHbnc, "Next HBNC milestone (Day 7) should be scheduled");
+        assertTrue(nextHbnc.task.contains("din 7"), "After Day-3 visit, next due HBNC must be Day 7, got: " + nextHbnc.task);
+        assertEquals("UPCOMING", nextHbnc.status);
+    }
+
+    @Test
+    void uipGovernmentImmunizationAgeCutoffsAreEnforcedStrictly() {
+        LocalDate today = LocalDate.now();
+
+        // Day-0 newborn -> Hep B-0 (<=24h), OPV-0 (<=15d), BCG (<=1yr) ALL eligible
+        Beneficiary day0 = new Beneficiary("Baby Day0", "NEWBORN", "Rampur");
+        day0.birthDate = today;
+        day0.deliveryPlace = "HOME";
+        day0 = beneficiaries.save(day0);
+
+        // Day-5 newborn -> Hep B-0 window (>24h) expired; only OPV-0 & BCG eligible
+        Beneficiary day5 = new Beneficiary("Baby Day5", "NEWBORN", "Rampur");
+        day5.birthDate = today.minusDays(5);
+        day5.deliveryPlace = "HOME";
+        day5 = beneficiaries.save(day5);
+
+        // Day-20 newborn -> Hep B-0 & OPV-0 (>15d) expired; only BCG eligible
+        Beneficiary day20 = new Beneficiary("Baby Day20", "NEWBORN", "Rampur");
+        day20.birthDate = today.minusDays(20);
+        day20.deliveryPlace = "HOME";
+        day20 = beneficiaries.save(day20);
+
+        List<DueItem> due = scheduleService.dueList(today);
+        final Long id0 = day0.id, id5 = day5.id, id20 = day20.id;
+
+        String t0 = due.stream().filter(i -> id0.equals(i.beneficiaryId) && "IMMUNIZATION".equals(i.kind)).findFirst().orElseThrow().task;
+        String t5 = due.stream().filter(i -> id5.equals(i.beneficiaryId) && "IMMUNIZATION".equals(i.kind)).findFirst().orElseThrow().task;
+        String t20 = due.stream().filter(i -> id20.equals(i.beneficiaryId) && "IMMUNIZATION".equals(i.kind)).findFirst().orElseThrow().task;
+
+        assertTrue(t0.contains("Hepatitis B-0") && t0.contains("OPV-0") && t0.contains("BCG"), "Day 0 must include all 3 birth doses: " + t0);
+        assertFalse(t5.contains("Hepatitis B-0"), "Day 5 must exclude Hepatitis B-0 (>24h UIP cutoff): " + t5);
+        assertTrue(t5.contains("OPV-0") && t5.contains("BCG"), "Day 5 must include OPV-0 and BCG: " + t5);
+        assertFalse(t20.contains("Hepatitis B-0") || t20.contains("OPV-0"), "Day 20 must exclude Hep B-0 & OPV-0: " + t20);
+        assertTrue(t20.contains("BCG"), "Day 20 must still include BCG (<=1yr UIP cutoff): " + t20);
+
+        // Marking birth Teeka done clears birth dose immediately
+        visitService.markFollowUpComplete(id0, "IMMUNIZATION", t0);
+        List<DueItem> afterDone = scheduleService.dueList(today);
+        boolean stillBirthDue = afterDone.stream().anyMatch(i -> id0.equals(i.beneficiaryId) && "IMMUNIZATION".equals(i.kind) && i.task.contains("BCG"));
+        assertFalse(stillBirthDue, "Completed birth Teeka must disappear immediately");
+    }
+
+    @Test
+    void claimSheetAssignsIndicativeNhmRupeesAndVoiceRegisterQueriesWork() {
+        Draft anc = new Draft();
+        anc.intent = "ANC";
+        anc.beneficiaryName = "Meera Devi";
+        anc.beneficiaryType = "PREGNANT";
+        anc.village = "Rampur";
+        anc.pregnancyMonth = 6;
+        anc.rawText = "Rampur ki Meera Devi ko high fever aur peron me soojan hai";
+        visitService.confirm(anc);
+
+        Map<String, Object> sheet = claimService.monthlySheet(java.time.YearMonth.now());
+        int estimated = ((Number) sheet.get("estimatedTotalInr")).intValue();
+        assertTrue(estimated >= 300, "Indicative NHM rates for ANC + Registration + Referral must produce non-zero estimated total, got: " + estimated);
+
+        Map<String, Object> qClaim = queryService.ask("Is mahine mera kitna hisaab bana?");
+        assertTrue(String.valueOf(qClaim.get("answer")).contains("₹" + estimated));
+        assertNotNull(qClaim.get("answerDevanagari"));
+
+        Map<String, Object> qSym = queryService.ask("Meera Devi ke lakshan kya hain?");
+        assertTrue(String.valueOf(qSym.get("answer")).toLowerCase().contains("high risk"));
+        assertNotNull(qSym.get("answerDevanagari"));
     }
 
     private static byte[] makeMinimalWav(int pcmLen) {

@@ -1143,3 +1143,37 @@ nav.tabs button[aria-current='page'] .nav-icon {
   background: var(--teal);
   box-shadow: 0 0 0 3px rgba(11, 122, 107, 0.16);
 }
+
+/* ---------- V3 RED Emergency Banner, Symptom Chips & Indicative Est Pill ---------- */
+.red-alert-hero {
+  background: linear-gradient(135deg, #b91c1c, #991b1b);
+  color: #fff;
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.28);
+  border: 2px solid #fca5a5;
+}
+.red-alert-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.chip.active-symptom {
+  background: var(--stamp-soft);
+  border-color: var(--stamp);
+  color: var(--stamp);
+  font-weight: 700;
+}
+.est-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: var(--amber-soft, #fef3c7);
+  color: var(--amber, #b45309);
+  vertical-align: middle;
+}

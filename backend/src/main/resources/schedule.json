@@ -1,21 +1,126 @@
 {
-  "note": "Visit and vaccine schedules change with programme guidelines. Edit this file instead of the code.",
-  "source": "HBNC/HBYC ASHA job aid (MoHFW), MCP card 2018, Universal Immunization Programme schedule",
-  "ancMonths": [1, 4, 6, 8, 9],
-  "hbncDaysFacilityDelivery": [3, 7, 14, 21, 28, 42],
-  "hbncDaysHomeDelivery": [0, 3, 7, 14, 21, 28, 42],
-  "hbycMonths": [3, 6, 9, 12, 15],
+  "note": "Official Government of India MoHFW / NHM & Universal Immunization Programme (UIP) visit and vaccine norms.",
+  "source": "MoHFW HBNC/HBYC ASHA Job Aid, MCP Card, Universal Immunization Programme (UIP) India Schedule",
+  "ancSchedule": [
+    {
+      "visitNo": 1,
+      "month": 3,
+      "label": "ANC-1 (1st Trimester ≤12 wks)",
+      "norm": "MoHFW 4-ANC norm: 1st checkup within 12 weeks + Td-1"
+    },
+    {
+      "visitNo": 2,
+      "month": 5,
+      "label": "ANC-2 (14–26 wks)",
+      "norm": "MoHFW 4-ANC norm: 2nd checkup between 14–26 weeks + Td-2"
+    },
+    {
+      "visitNo": 3,
+      "month": 7,
+      "label": "ANC-3 (28–34 wks)",
+      "norm": "MoHFW 4-ANC norm: 3rd checkup between 28–34 weeks"
+    },
+    {
+      "visitNo": 4,
+      "month": 9,
+      "label": "ANC-4 (36+ wks)",
+      "norm": "MoHFW 4-ANC norm: 4th checkup at 36+ weeks (birth plan)"
+    }
+  ],
+  "ancMonths": [
+    3,
+    5,
+    7,
+    9
+  ],
+  "hbncDaysFacilityDelivery": [
+    3,
+    7,
+    14,
+    21,
+    28,
+    42
+  ],
+  "hbncDaysHomeDelivery": [
+    1,
+    3,
+    7,
+    14,
+    21,
+    28,
+    42
+  ],
+  "hbycMonths": [
+    3,
+    6,
+    9,
+    12,
+    15
+  ],
   "highRiskExtraAncVisits": 3,
   "overdueGraceDays": 1,
   "immunizationSchedule": [
-    { "ageDays": 0, "vaccine": "BCG, OPV-0, Hepatitis B-0" },
-    { "ageDays": 42, "vaccine": "OPV-1, Penta-1, Rotavirus-1, fIPV-1" },
-    { "ageDays": 70, "vaccine": "OPV-2, Penta-2, Rotavirus-2" },
-    { "ageDays": 98, "vaccine": "OPV-3, Penta-3, Rotavirus-3, fIPV-2" },
-    { "ageDays": 270, "vaccine": "Measles-Rubella-1, Vitamin A-1" },
-    { "ageDays": 480, "vaccine": "DPT booster-1, OPV booster, Measles-Rubella-2" }
+    {
+      "code": "UIP_BIRTH",
+      "ageDays": 0,
+      "maxAgeDays": 365,
+      "vaccine": "BCG, OPV-0, Hepatitis B-0",
+      "birthDoses": [
+        {
+          "name": "Hepatitis B-0",
+          "maxAgeDays": 1,
+          "norm": "within 24 hrs of birth"
+        },
+        {
+          "name": "OPV-0",
+          "maxAgeDays": 15,
+          "norm": "within 15 days of birth"
+        },
+        {
+          "name": "BCG",
+          "maxAgeDays": 365,
+          "norm": "at birth or up to 1 yr"
+        }
+      ],
+      "norm": "MoHFW UIP Birth Dose: Hep B-0 ≤24h, OPV-0 ≤15d, BCG ≤1yr"
+    },
+    {
+      "code": "UIP_6W",
+      "ageDays": 42,
+      "maxAgeDays": 365,
+      "vaccine": "OPV-1, Pentavalent-1, RVV-1, fIPV-1, PCV-1",
+      "norm": "MoHFW UIP 6-Week Schedule (Day 42)"
+    },
+    {
+      "code": "UIP_10W",
+      "ageDays": 70,
+      "maxAgeDays": 365,
+      "vaccine": "OPV-2, Pentavalent-2, RVV-2",
+      "norm": "MoHFW UIP 10-Week Schedule (Day 70)"
+    },
+    {
+      "code": "UIP_14W",
+      "ageDays": 98,
+      "maxAgeDays": 365,
+      "vaccine": "OPV-3, Pentavalent-3, RVV-3, fIPV-2, PCV-2",
+      "norm": "MoHFW UIP 14-Week Schedule (Day 98)"
+    },
+    {
+      "code": "UIP_9M",
+      "ageDays": 270,
+      "maxAgeDays": 1825,
+      "vaccine": "MR-1, PCV-Booster, fIPV-3, JE-1 (endemic), Vitamin A (1st)",
+      "norm": "MoHFW UIP 9–12 Month Schedule (Day 270)"
+    },
+    {
+      "code": "UIP_16M",
+      "ageDays": 480,
+      "maxAgeDays": 1825,
+      "vaccine": "DPT Booster-1, MR-2, OPV Booster, JE-2 (endemic), Vitamin A (2nd)",
+      "norm": "MoHFW UIP 16–24 Month Schedule (Day 480)"
+    }
   ],
-  "immunizationWindowDays": 10,
+  "immunizationWindowDays": 14,
   "ncdScreeningAgeMin": 30,
   "ncdScreeningIntervalDays": 180,
   "tbScreeningAdultAgeMin": 18

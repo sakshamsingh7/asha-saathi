@@ -13,7 +13,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 
-/** Monthly claim sheet built strictly from real persisted visits and verified NHM rates. */
+/**
+ * Monthly claim sheet built strictly from real persisted visits.
+ * Computes both Verified NHM totals and Estimated totals (using indicative state-NHM
+ * reference rupee amounts where state orders vary) so every recorded activity has clear rupee visibility.
+ */
 @Service
 public class ClaimService {
 
@@ -46,6 +50,7 @@ public class ClaimService {
 
         List<Map<String, Object>> lines = new ArrayList<>();
         int verifiedTotal = 0;
+        int indicativeTotal = 0;
         int unverifiedLines = 0;
 
         for (JsonNode item : cfg.path("items")) {
@@ -59,12 +64,19 @@ public class ClaimService {
             line.put("count", count);
             boolean verified = item.path("verified").asBoolean(false);
             line.put("rateVerified", verified);
-            if (verified && item.path("rateInr").isNumber()) {
+
+            if (item.path("rateInr").isNumber()) {
                 int rate = item.path("rateInr").asInt();
                 int amount = rate * count;
                 line.put("rateInr", rate);
                 line.put("amountInr", amount);
-                verifiedTotal += amount;
+                if (verified) {
+                    verifiedTotal += amount;
+                } else {
+                    indicativeTotal += amount;
+                    line.put("note", item.path("source").asText());
+                    unverifiedLines++;
+                }
             } else {
                 line.put("rateInr", null);
                 line.put("amountInr", null);
@@ -80,6 +92,8 @@ public class ClaimService {
         out.put("visitsRecorded", inMonth.size());
         out.put("lines", lines);
         out.put("verifiedTotalInr", verifiedTotal);
+        out.put("indicativeTotalInr", indicativeTotal);
+        out.put("estimatedTotalInr", verifiedTotal + indicativeTotal);
         out.put("linesNeedingRateCheck", unverifiedLines);
         out.put("note", cfg.path("note").asText(""));
         return out;
@@ -97,10 +111,11 @@ public class ClaimService {
                     .append(line.get("count")).append(',')
                     .append(line.get("rateInr") == null ? "" : line.get("rateInr")).append(',')
                     .append(line.get("amountInr") == null ? "" : line.get("amountInr")).append(',')
-                    .append(Boolean.TRUE.equals(line.get("rateVerified")) ? "verified NHM rate" : "confirm state NHM order")
+                    .append(Boolean.TRUE.equals(line.get("rateVerified")) ? "verified NHM rate" : "indicative reference — confirm state NHM order")
                     .append('\n');
         }
-        b.append("Total of verified rates (INR),,,").append(sheet.get("verifiedTotalInr")).append(",\n");
+        b.append("Verified NHM total (INR),,,").append(sheet.get("verifiedTotalInr")).append(",\n");
+        b.append("Estimated total incl. state-NHM references (INR),,,").append(sheet.get("estimatedTotalInr")).append(",\n");
         b.append("\nNote,").append(escape(String.valueOf(sheet.get("note")))).append('\n');
         return b.toString();
     }

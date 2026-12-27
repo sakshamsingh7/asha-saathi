@@ -1,236 +1,612 @@
 {
-  "version": "mcp-card-2018 + hbnc-hbyc-job-aid-2018 + ntep-tb-screening + cbac-ncd + fp-manual",
-  "disclaimer": "Decision support only. Never a diagnosis. Every RED flag means: refer to ANM / PHC now.",
+  "version": "mcp-card-2024 + hbnc-hbyc-mohfw + uip-india + ntep-tb + cbac-ncd",
+  "disclaimer": "Deterministic clinical decision support only — never a diagnosis. Every RED flag means: refer to ANM / PHC / 108 immediately.",
   "rules": [
     {
-      "id": "ANC_BP_SEVERE",
-      "appliesTo": ["ANC", "NCD"],
-      "when": { "vital": "bpSys", "op": ">=", "value": 160 },
+      "id": "BP_SEVERE_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER",
+        "NCD"
+      ],
+      "when": {
+        "vital": "bpSys",
+        "op": ">=",
+        "value": 160
+      },
       "severity": "RED",
-      "hi": "BP bahut zyada hai. Turant PHC/FRU bhejiye aur ANM ko batayiye.",
-      "en": "Very high blood pressure. Refer to PHC/FRU now and inform the ANM.",
+      "hi": "BP bahut zyada hai (>=160). Turant 108/102 bulayiye aur PHC/FRU refer kijiye.",
+      "en": "Severe hypertension (systolic BP >= 160). Call 108/102 and refer to PHC/FRU immediately.",
       "action": "REFER_NOW",
-      "source": "MCP card danger signs / CBAC hypertension threshold"
+      "source": "MoHFW MCP Card / PMSMA severe hypertension danger sign"
     },
     {
-      "id": "ANC_BP_HIGH",
-      "appliesTo": ["ANC", "NCD"],
-      "when": { "vital": "bpSys", "op": ">=", "value": 140 },
+      "id": "BP_DIA_SEVERE_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER",
+        "NCD"
+      ],
+      "when": {
+        "vital": "bpDia",
+        "op": ">=",
+        "value": 110
+      },
       "severity": "RED",
-      "hi": "BP 140 se upar hai. High-risk maan kar ANM ko dikhayiye.",
-      "en": "Systolic BP 140 or above. Treat as high risk and show the ANM.",
+      "hi": "Neeche wala BP bahut zyada hai (>=110). Turant PHC/FRU refer kijiye.",
+      "en": "Severe diastolic hypertension (>= 110). Refer to PHC/FRU immediately.",
       "action": "REFER_NOW",
-      "source": "MCP card danger signs / CBAC hypertension threshold"
+      "source": "MoHFW MCP Card / PMSMA severe hypertension danger sign"
     },
     {
-      "id": "ANC_DIASTOLIC_HIGH",
-      "appliesTo": ["ANC", "NCD"],
-      "when": { "vital": "bpDia", "op": ">=", "value": 90 },
+      "id": "BP_HIGH_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER",
+        "NCD"
+      ],
+      "when": {
+        "vital": "bpSys",
+        "op": ">=",
+        "value": 140
+      },
       "severity": "RED",
-      "hi": "Neeche wala BP 90 se upar hai. ANM ko dikhayiye.",
-      "en": "Diastolic BP 90 or above. Show the ANM.",
+      "hi": "BP 140 ya usse upar hai. High-risk maan kar aaj hi ANM/PHC ko dikhayiye.",
+      "en": "Systolic BP >= 140. High-risk — refer to ANM/PHC today.",
       "action": "REFER_NOW",
-      "source": "MCP card danger signs / CBAC hypertension threshold"
+      "source": "MoHFW MCP Card / CBAC hypertension threshold"
     },
     {
-      "id": "ANC_PREECLAMPSIA_SIGNS",
-      "appliesTo": "ANC",
-      "when": { "anyOf": ["severe_headache", "blurred_vision", "swelling", "fits"], "minCount": 2 },
+      "id": "BP_DIA_HIGH_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER",
+        "NCD"
+      ],
+      "when": {
+        "vital": "bpDia",
+        "op": ">=",
+        "value": 90
+      },
       "severity": "RED",
-      "hi": "Sir dard, dhundhla dikhna, sujan ya daura - ye khatre ke nishaan hain. Turant aspataal bhejiye.",
-      "en": "Headache, blurred vision, swelling or fits together are danger signs. Refer to hospital now.",
+      "hi": "Neeche wala BP 90 ya usse upar hai. High-risk maan kar ANM/PHC ko dikhayiye.",
+      "en": "Diastolic BP >= 90. High-risk — show ANM/PHC today.",
       "action": "REFER_NOW",
-      "source": "MCP card: headache, blurring of vision, fits, swelling all over body"
+      "source": "MoHFW MCP Card / CBAC hypertension threshold"
     },
     {
-      "id": "ANC_FITS",
-      "appliesTo": "ANC",
-      "when": { "anyOf": ["fits"] },
+      "id": "MATERNAL_FEVER_SWELLING_RED",
+      "appliesTo": "ANY",
+      "when": {
+        "allOf": [
+          "high_fever",
+          "swelling"
+        ]
+      },
       "severity": "RED",
-      "hi": "Daura pada hai. 102 bulayiye aur turant aspataal le jaiye.",
-      "en": "Fits reported. Call 102 and move to hospital immediately.",
+      "hi": "Tez bukhar aur pairon/chehre par soojan ek saath hona gambhir khatre ka nishaan hai (sepsis / pre-eclampsia). Turant 108/102 bulayiye aur PHC/FRU bhejiye.",
+      "en": "High fever combined with swelling/edema is a critical danger sign (possible sepsis or pre-eclampsia). Refer to PHC/FRU immediately.",
       "action": "REFER_NOW",
-      "source": "MCP card danger signs"
+      "source": "MoHFW MCP Card: high fever + edema/swelling danger signs"
     },
     {
-      "id": "ANC_BLEEDING",
-      "appliesTo": "ANC",
-      "when": { "anyOf": ["bleeding"] },
+      "id": "MATERNAL_FITS_RED",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "fits",
+          "convulsion"
+        ]
+      },
       "severity": "RED",
-      "hi": "Garbhavastha mein khoon aana khatre ka nishaan hai. Turant aspataal bhejiye.",
-      "en": "Bleeding during pregnancy is a danger sign. Refer to hospital now.",
+      "hi": "Daura ya behoshi aayi hai. Turant 108/102 bulayiye aur aspataal le jaiye.",
+      "en": "Fits / convulsions or unconsciousness reported. Call 108/102 and transfer to hospital immediately.",
       "action": "REFER_NOW",
-      "source": "MCP card: bleeding during pregnancy"
+      "source": "MoHFW MCP Card: eclampsia / convulsion emergency"
     },
     {
-      "id": "ANC_HIGH_FEVER",
-      "appliesTo": "ANC",
-      "when": { "vital": "tempF", "op": ">=", "value": 101 },
+      "id": "MATERNAL_BLEEDING_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "bleeding"
+        ]
+      },
       "severity": "RED",
-      "hi": "Tez bukhar hai. Garbhvati ko aaj hi PHC bhejiye.",
-      "en": "High fever. Send the pregnant woman to the PHC today.",
+      "hi": "Khoon aana gambhir khatre ka nishaan hai. Turant 108/102 se aspataal bhejiye.",
+      "en": "Vaginal bleeding in pregnancy or postpartum is an emergency. Refer to hospital immediately.",
       "action": "REFER_NOW",
-      "source": "MCP card: high fever during pregnancy"
+      "source": "MoHFW MCP Card: antepartum / postpartum haemorrhage"
     },
     {
-      "id": "ANC_SEVERE_ANAEMIA",
-      "appliesTo": "ANC",
-      "when": { "vital": "hb", "op": "<", "value": 7 },
+      "id": "MATERNAL_PREECLAMPSIA_CLUSTER_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "severe_headache",
+          "blurred_vision",
+          "swelling",
+          "upper_abdomen_pain",
+          "fits"
+        ],
+        "minCount": 2
+      },
       "severity": "RED",
-      "hi": "Hb 7 se kam - gambhir khoon ki kami. FRU mein delivery ki taiyari kijiye.",
-      "en": "Haemoglobin under 7 is severe anaemia. Plan delivery at an FRU.",
+      "hi": "Sir dard, dhundhla dikhna, soojan ya pet ke upar dard ek saath hona pre-eclampsia ka khatra hai. Turant PHC/FRU bhejiye.",
+      "en": "Two or more pre-eclampsia warning signs (headache, blurred vision, swelling, upper abdominal pain). Refer to PHC/FRU now.",
       "action": "REFER_NOW",
-      "source": "MCP card: severe anaemia with or without breathlessness"
+      "source": "MoHFW MCP Card: severe pre-eclampsia danger signs"
     },
     {
-      "id": "ANC_MODERATE_ANAEMIA",
-      "appliesTo": "ANC",
-      "when": { "vital": "hb", "op": "<", "value": 11 },
+      "id": "MATERNAL_HIGH_FEVER_SYMPTOM_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "high_fever"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Tez bukhar darj hua hai. Garbhvati / prasooti ya gambhir bukhar ke maamle mein aaj hi PHC/ANM ko refer kijiye.",
+      "en": "High fever reported. Refer to PHC/ANM today for clinical evaluation.",
+      "action": "REFER_NOW",
+      "source": "MoHFW MCP Card: high fever during pregnancy / postnatal period"
+    },
+    {
+      "id": "MATERNAL_HIGH_FEVER_TEMP_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "vital": "tempF",
+        "op": ">=",
+        "value": 100.4
+      },
+      "severity": "RED",
+      "hi": "Tapman 100.4°F (38°C) ya zyada hai — tez bukhar. Aaj hi PHC refer kijiye.",
+      "en": "Temperature >= 100.4°F (38.0°C). High fever — refer to PHC today.",
+      "action": "REFER_NOW",
+      "source": "MoHFW MCP Card: fever >= 38.0°C (100.4°F)"
+    },
+    {
+      "id": "MATERNAL_REDUCED_MOVEMENT_RED",
+      "appliesTo": [
+        "ANC",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "reduced_movement"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Pet mein bachche ki halchal kam ya band hai. Turant PHC/FRU refer kijiye.",
+      "en": "Reduced or absent fetal movement. Refer to PHC/FRU immediately.",
+      "action": "REFER_NOW",
+      "source": "MoHFW MCP Card: decreased fetal movements"
+    },
+    {
+      "id": "MATERNAL_FOUL_DISCHARGE_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "foul_discharge"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Badboodar paani ya sraav aana sankraman (sepsis/PROM) ka nishaan hai. Turant PHC bhejiye.",
+      "en": "Foul-smelling discharge or leaking fluid (possible sepsis/PROM). Refer to PHC immediately.",
+      "action": "REFER_NOW",
+      "source": "MoHFW MCP Card / Postnatal sepsis danger signs"
+    },
+    {
+      "id": "MATERNAL_SEVERE_ANAEMIA_RED",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "vital": "hb",
+        "op": "<",
+        "value": 7.0
+      },
+      "severity": "RED",
+      "hi": "Hb 7 g/dL se kam — gambhir khoon ki kami. FRU mein jaanch aur delivery ki taiyari kijiye.",
+      "en": "Haemoglobin < 7.0 g/dL (severe anaemia). Refer to FRU immediately.",
+      "action": "REFER_NOW",
+      "source": "MoHFW Anaemia Mukt Bharat / MCP Card"
+    },
+    {
+      "id": "MATERNAL_EDEMA_AMBER",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "swelling"
+        ]
+      },
       "severity": "AMBER",
-      "hi": "Khoon ki kami hai. IFA goli roz lene ko kahiye aur agli jaanch pakki kijiye.",
-      "en": "Anaemia present. Counsel daily IFA tablets and confirm the next check-up.",
+      "hi": "Pairon ya chehre par soojan darj hui hai. Turant BP aur urine albumin jaanch karwaiye (pre-eclampsia check).",
+      "en": "Swelling/edema of feet, hands, or face reported. Check BP and urine protein promptly to rule out pre-eclampsia.",
+      "action": "CHECK_BP_AND_URINE",
+      "source": "MoHFW MCP Card: pedal/facial edema warning"
+    },
+    {
+      "id": "MATERNAL_MODERATE_ANAEMIA_AMBER",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "vital": "hb",
+        "op": "<",
+        "value": 11.0
+      },
+      "severity": "AMBER",
+      "hi": "Khoon ki kami (Hb < 11). Rozana IFA goli lene ki salah dijiye aur agli jaanch pakki kijiye.",
+      "en": "Mild/moderate anaemia (Hb < 11 g/dL). Counsel daily IFA tablets and follow up.",
       "action": "COUNSEL_AND_FOLLOW_UP",
-      "source": "MCP card: IFA supplementation"
+      "source": "MoHFW Anaemia Mukt Bharat"
     },
     {
-      "id": "ANC_BREATHLESS",
-      "appliesTo": "ANC",
-      "when": { "anyOf": ["breathlessness", "pallor"] },
+      "id": "MATERNAL_BREATHLESS_PALLOR_AMBER",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "breathlessness",
+          "pallor"
+        ]
+      },
       "severity": "AMBER",
-      "hi": "Saans phoolna ya pilapan - Hb jaanch karwaiye.",
-      "en": "Breathlessness or pallor. Get haemoglobin tested.",
+      "hi": "Saans phoolna ya peelapan — turant Hb jaanch karwaiye aur ANM ko dikhayiye.",
+      "en": "Breathlessness or pallor reported. Get haemoglobin tested and inform ANM.",
       "action": "TEST_HB",
-      "source": "MCP card: severe anaemia with breathlessness"
+      "source": "MoHFW MCP Card: anaemia screening"
     },
     {
-      "id": "HBNC_NOT_FEEDING",
-      "appliesTo": "HBNC",
-      "when": { "anyOf": ["not_feeding", "weak_cry", "convulsion"] },
+      "id": "MATERNAL_DIZZINESS_AMBER",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "dizziness"
+        ]
+      },
+      "severity": "AMBER",
+      "hi": "Chakkar ya zyada kamzori — BP aur Hb ki jaanch karwaiye.",
+      "en": "Dizziness or marked weakness reported. Check BP and haemoglobin.",
+      "action": "CHECK_BP_AND_HB",
+      "source": "MoHFW ANC/PNC follow-up job aid"
+    },
+    {
+      "id": "HBNC_SEPSIS_SIGNS_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "not_feeding",
+          "weak_cry",
+          "convulsion"
+        ]
+      },
       "severity": "RED",
-      "hi": "Bachcha doodh nahi pi raha / kamzor ro raha hai. Yeh sepsis ka nishaan ho sakta hai. Turant refer kijiye.",
-      "en": "Baby not feeding or crying weakly. Possible sepsis. Refer immediately.",
+      "hi": "Bachcha doodh nahi pi raha, sust hai ya kamzor ro raha hai. Yeh sepsis ka khatra hai — turant SNCU/PHC refer kijiye.",
+      "en": "Baby unable to feed, lethargic, weak cry, or convulsions. Suspected sepsis — refer to SNCU/PHC immediately.",
       "action": "REFER_NOW",
-      "source": "HBNC job aid danger signs: not able to feed, weak cry or limp"
+      "source": "MoHFW HBNC Job Aid: newborn sepsis danger signs"
     },
     {
-      "id": "HBNC_FAST_BREATHING",
-      "appliesTo": "HBNC",
-      "when": { "anyOf": ["fast_breathing"] },
+      "id": "HBNC_FAST_BREATHING_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "fast_breathing"
+        ]
+      },
       "severity": "RED",
-      "hi": "Saans tez ya mushkil se chal rahi hai. Turant SNCU/PHC bhejiye.",
-      "en": "Fast or difficult breathing. Refer to SNCU/PHC now.",
+      "hi": "Bachche ki saans tez ya pasli chal rahi hai. Turant SNCU/PHC refer kijiye.",
+      "en": "Fast breathing or chest indrawing in baby. Refer to SNCU/PHC immediately.",
       "action": "REFER_NOW",
-      "source": "HBNC job aid: breathing fast or difficult"
+      "source": "MoHFW HBNC / IMNCI respiratory danger sign"
     },
     {
-      "id": "HBNC_TEMP_HIGH",
-      "appliesTo": "HBNC",
-      "when": { "vital": "tempF", "op": ">=", "value": 99.5 },
+      "id": "HBNC_FEVER_SYMPTOM_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "high_fever"
+        ]
+      },
       "severity": "RED",
-      "hi": "Bachche ka badan garam hai. Refer kijiye.",
-      "en": "Baby feels hot. Refer.",
+      "hi": "Navjat/bachche ko bukhar hai. Turant SNCU/PHC refer kijiye.",
+      "en": "Fever in newborn/young child. Refer to SNCU/PHC immediately.",
       "action": "REFER_NOW",
-      "source": "HBNC job aid: feels hot or cold to touch"
+      "source": "MoHFW HBNC Job Aid: baby feels hot / fever"
     },
     {
-      "id": "HBNC_TEMP_LOW",
-      "appliesTo": "HBNC",
-      "when": { "vital": "tempF", "op": "<", "value": 97.5 },
+      "id": "HBNC_TEMP_HIGH_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "vital": "tempF",
+        "op": ">=",
+        "value": 99.5
+      },
       "severity": "RED",
-      "hi": "Bachcha thanda hai. Kangaroo care shuru kijiye aur refer kijiye.",
-      "en": "Baby is cold. Start kangaroo mother care and refer.",
+      "hi": "Bachche ka tapman 99.5°F ya zyada hai. Turant PHC/SNCU refer kijiye.",
+      "en": "Newborn temperature >= 99.5°F (37.5°C). Refer immediately.",
+      "action": "REFER_NOW",
+      "source": "MoHFW HBNC Job Aid: hyperthermia threshold"
+    },
+    {
+      "id": "HBNC_TEMP_LOW_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "vital": "tempF",
+        "op": "<",
+        "value": 97.5
+      },
+      "severity": "RED",
+      "hi": "Bachcha thanda pad raha hai (<97.5°F). Turant Kangaroo Mother Care shuru kijiye aur SNCU/PHC refer kijiye.",
+      "en": "Newborn hypothermia (< 97.5°F / 36.4°C). Start Kangaroo Mother Care and refer immediately.",
       "action": "WARM_AND_REFER",
-      "source": "HBNC job aid: feels hot or cold to touch"
+      "source": "MoHFW HBNC Job Aid: hypothermia danger sign"
     },
     {
-      "id": "HBNC_JAUNDICE",
-      "appliesTo": "HBNC",
-      "when": { "anyOf": ["yellow_palms_soles"] },
+      "id": "HBNC_COLD_TOUCH_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "cold_to_touch"
+        ]
+      },
       "severity": "RED",
-      "hi": "Hatheli aur talwe peele hain. Turant dikhayiye.",
-      "en": "Yellow palms and soles. Refer immediately.",
+      "hi": "Bachche ka badan thanda lag raha hai. Kangaroo Care shuru kijiye aur turant refer kijiye.",
+      "en": "Baby feels cold to touch. Start Kangaroo Mother Care and refer immediately.",
+      "action": "WARM_AND_REFER",
+      "source": "MoHFW HBNC Job Aid: cold to touch"
+    },
+    {
+      "id": "HBNC_JAUNDICE_RED",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "yellow_palms_soles"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Bachche ki hatheli aur talwe peele hain (peeliya). Turant SNCU/PHC refer kijiye.",
+      "en": "Yellow palms and soles (neonatal jaundice danger sign). Refer immediately.",
       "action": "REFER_NOW",
-      "source": "HBNC job aid: yellowness of palms and soles"
+      "source": "MoHFW HBNC Job Aid: severe jaundice"
     },
     {
-      "id": "HBNC_SEPSIS_SKIN",
-      "appliesTo": "HBNC",
-      "when": { "anyOf": ["pus_skin", "umbilicus_discharge", "eye_discharge"] },
-      "severity": "AMBER",
-      "hi": "Nabhi/twacha mein sankraman ke nishaan. ANM ko dikhayiye.",
-      "en": "Signs of umbilical or skin infection. Show the ANM.",
-      "action": "SHOW_ANM",
-      "source": "HBNC job aid: oozing umbilicus, pustules, eye discharge"
+      "id": "HBNC_VLBW_RED",
+      "appliesTo": [
+        "HBNC"
+      ],
+      "when": {
+        "vital": "weightKg",
+        "op": "<",
+        "value": 2.0
+      },
+      "severity": "RED",
+      "hi": "Navjat ka vajan 2.0 kg se kam hai (Very Low Birth Weight). SNCU/PHC refer aur Kangaroo Mother Care zaroori hai.",
+      "en": "Newborn weight < 2.0 kg (Very Low Birth Weight). Refer to SNCU/PHC and initiate KMC.",
+      "action": "REFER_NOW",
+      "source": "MoHFW HBNC / SNCU admission criteria (< 2.0 kg)"
     },
     {
-      "id": "HBNC_LOW_BIRTH_WEIGHT",
-      "appliesTo": "HBNC",
-      "when": { "vital": "weightKg", "op": "<", "value": 2.5 },
+      "id": "HBNC_LBW_AMBER",
+      "appliesTo": [
+        "HBNC"
+      ],
+      "when": {
+        "vital": "weightKg",
+        "op": "<",
+        "value": 2.5
+      },
       "severity": "AMBER",
-      "hi": "Vajan 2.5 kg se kam. Extra visits aur kangaroo care zaroori hai.",
-      "en": "Weight under 2.5 kg. Extra visits and kangaroo care needed.",
+      "hi": "Navjat ka vajan 2.5 kg se kam hai (Low Birth Weight). Extra HBNC visits aur Kangaroo Care zaroori hai.",
+      "en": "Low birth weight (< 2.5 kg). Extra HBNC visits and Kangaroo Mother Care needed.",
       "action": "EXTRA_VISITS",
-      "source": "MCP card: special care if baby under 2.5 kg at birth"
+      "source": "MoHFW MCP Card / HBNC Low Birth Weight protocol"
     },
     {
-      "id": "TB_HAEMOPTYSIS",
-      "appliesTo": "TB",
-      "when": { "anyOf": ["haemoptysis"] },
-      "severity": "RED",
-      "hi": "Khoon wali khansi hai. Turant DMC/PHC bhejiye, TB jaanch zaroori hai.",
-      "en": "Blood in cough. Refer to DMC/PHC now for TB testing.",
-      "action": "REFER_NOW",
-      "source": "NTEP presumptive TB: haemoptysis is an immediate referral sign"
-    },
-    {
-      "id": "TB_PRESUMPTIVE",
-      "appliesTo": "TB",
-      "when": { "anyOf": ["cough_2weeks", "weight_loss", "night_sweats", "chest_pain", "high_fever"], "minCount": 2 },
+      "id": "HBNC_LOCAL_INFECTION_AMBER",
+      "appliesTo": [
+        "HBNC",
+        "HBYC"
+      ],
+      "when": {
+        "anyOf": [
+          "pus_skin",
+          "umbilicus_discharge",
+          "eye_discharge"
+        ]
+      },
       "severity": "AMBER",
-      "hi": "Do hafte se khansi aur dusre lakshan - presumptive TB. Sputum test ke liye bhejiye.",
-      "en": "Cough two weeks or more with another symptom is presumptive TB. Refer for a sputum test.",
+      "hi": "Naabhi, aankh ya twacha mein sankraman ke nishaan. ANM ko dikhayiye.",
+      "en": "Signs of umbilical, skin, or eye infection. Show the ANM promptly.",
+      "action": "SHOW_ANM",
+      "source": "MoHFW HBNC Job Aid: local infection"
+    },
+    {
+      "id": "TB_HAEMOPTYSIS_RED",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "haemoptysis"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Khoon wali khansi hai. Turant DMC/PHC bhejiye — TB jaanch zaroori hai.",
+      "en": "Blood in cough (haemoptysis). Refer immediately to DMC/PHC for TB testing.",
+      "action": "REFER_NOW",
+      "source": "NTEP Presumptive TB immediate referral sign"
+    },
+    {
+      "id": "TB_PRESUMPTIVE_AMBER",
+      "appliesTo": [
+        "TB",
+        "OTHER"
+      ],
+      "when": {
+        "anyOf": [
+          "cough_2weeks",
+          "weight_loss",
+          "night_sweats",
+          "chest_pain",
+          "high_fever"
+        ],
+        "minCount": 2
+      },
+      "severity": "AMBER",
+      "hi": "Do hafte se khansi aur dusre lakshan — presumptive TB. Sputum test ke liye bhejiye.",
+      "en": "Cough >= 2 weeks with another symptom (presumptive TB). Refer for sputum test.",
       "action": "REFER_FOR_SPUTUM",
       "source": "NTEP presumptive TB case definition"
     },
     {
-      "id": "TB_COUGH_ALONE",
-      "appliesTo": "TB",
-      "when": { "anyOf": ["cough_2weeks"] },
+      "id": "TB_COUGH_2WEEKS_AMBER",
+      "appliesTo": [
+        "TB",
+        "OTHER",
+        "REGISTER"
+      ],
+      "when": {
+        "anyOf": [
+          "cough_2weeks"
+        ]
+      },
       "severity": "AMBER",
-      "hi": "Do hafte se zyada khansi hai. Akela lakshan bhi TB jaanch ke liye kaafi hai.",
-      "en": "Cough for two weeks or more on its own is enough to refer for a TB test.",
+      "hi": "Do hafte ya usse zyada khansi hai. TB jaanch (sputum test) ke liye refer kijiye.",
+      "en": "Cough for 2+ weeks alone qualifies for TB sputum referral.",
       "action": "REFER_FOR_SPUTUM",
       "source": "NTEP presumptive TB case definition"
     },
     {
-      "id": "NCD_HIGH_SUGAR",
-      "appliesTo": "NCD",
-      "when": { "vital": "sugar", "op": ">=", "value": 200 },
+      "id": "NCD_HIGH_SUGAR_RED",
+      "appliesTo": [
+        "NCD",
+        "ANC",
+        "POSTNATAL",
+        "OTHER"
+      ],
+      "when": {
+        "vital": "sugar",
+        "op": ">=",
+        "value": 200
+      },
       "severity": "RED",
-      "hi": "Blood sugar bahut zyada hai. Turant PHC bhejiye.",
-      "en": "Blood sugar is very high. Refer to PHC now.",
+      "hi": "Blood sugar 200 mg/dL ya zyada hai. Turant PHC bhejiye.",
+      "en": "Random blood sugar >= 200 mg/dL. Refer to PHC now.",
       "action": "REFER_NOW",
-      "source": "CBAC / NPCDCS random blood sugar threshold"
+      "source": "MoHFW CBAC / NPCDCS threshold"
     },
     {
-      "id": "NCD_BORDERLINE_SUGAR",
-      "appliesTo": "NCD",
-      "when": { "vital": "sugar", "op": ">=", "value": 140 },
+      "id": "NCD_BORDERLINE_SUGAR_AMBER",
+      "appliesTo": [
+        "NCD",
+        "ANC",
+        "POSTNATAL",
+        "OTHER"
+      ],
+      "when": {
+        "vital": "sugar",
+        "op": ">=",
+        "value": 140
+      },
       "severity": "AMBER",
-      "hi": "Blood sugar thoda zyada hai. Fasting test ke liye bhejiye.",
-      "en": "Blood sugar is borderline. Refer for a fasting test.",
+      "hi": "Blood sugar 140 mg/dL se upar hai. Fasting test ke liye PHC bhejiye.",
+      "en": "Borderline blood sugar (>= 140 mg/dL). Refer for fasting glucose test.",
       "action": "REFER_FOR_TEST",
-      "source": "CBAC / NPCDCS random blood sugar threshold"
+      "source": "MoHFW CBAC / NPCDCS threshold"
     },
     {
       "id": "ANY_MISSING_VITALS",
-      "appliesTo": ["ANC", "HBNC", "NCD"],
-      "when": { "allOf": ["__no_vitals__"] },
+      "appliesTo": [
+        "ANC",
+        "HBNC",
+        "NCD"
+      ],
+      "when": {
+        "allOf": [
+          "__no_vitals__"
+        ]
+      },
       "severity": "INFO",
-      "hi": "Is visit mein koi naap darj nahi hua. ANM review ke liye mark kiya gaya.",
-      "en": "No measurement recorded in this visit. Marked for ANM review.",
+      "hi": "Is visit mein koi vital naap darj nahi hua. ANM review ke liye note kiya gaya.",
+      "en": "No vital measurement recorded in this visit. Marked for ANM review.",
       "action": "ANM_REVIEW",
-      "source": "Conservative default: unknown is never treated as normal"
+      "source": "Conservative default: unmeasured vitals are never assumed normal"
     }
   ]
 }
