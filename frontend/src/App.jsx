@@ -42,7 +42,6 @@ export default function App() {
   const [fxOn, setFxOn] = useState(true)
   const [labPrefill, setLabPrefill] = useState(null)
   const [labSubtab, setLabSubtab] = useState('studio')
-  const [speakJump, setSpeakJump] = useState(null)
 
   const loadAll = () => {
     api.config()
@@ -146,7 +145,6 @@ export default function App() {
           onOpenTab={(t, opts) => {
             soundFx.tap()
             if (opts?.labSubtab) setLabSubtab(opts.labSubtab)
-            if (opts?.speakJump) setSpeakJump({ ...opts.speakJump, ts: Date.now() })
             setTab(t)
           }}
           onOpenHistory={(id) => setDrill({ type: 'history', id })}
@@ -156,7 +154,6 @@ export default function App() {
       {!drill && tab === 'speak' && (
         <SpeakScreen
           config={config}
-          jumpAction={speakJump}
           onSaved={afterSave}
           onReportAudioIssue={openReportInLab}
         />
