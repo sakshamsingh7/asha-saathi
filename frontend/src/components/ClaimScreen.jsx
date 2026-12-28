@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, CheckCircle2, FileText } from 'lucide-react'
+import { Download, CheckCircle2, AlertCircle, FileText } from 'lucide-react'
 import { api } from '../api.js'
 import { soundFx } from '../utils/soundFx.js'
 
@@ -30,7 +30,7 @@ export default function ClaimScreen({ refreshKey }) {
   const [sheet, setSheet] = useState(null)
   const [loadErr, setLoadErr] = useState(null)
   const [exporting, setExporting] = useState(false)
-  const [exportBanner, setExportBanner] = useState(null)
+  const [exportBanner, setExportBanner] = useState(null) // { type: 'ok' | 'err', text: string }
 
   const loadClaims = () => {
     setLoadErr(null)
@@ -48,20 +48,27 @@ export default function ClaimScreen({ refreshKey }) {
     try {
       const res = await api.exportClaims(sheet.month)
       if (res?.ok && res.export) {
-        soundFx.confirm()
-        triggerCsvDownload(res.export.csv, res.export.filename)
         if (res.sheet) setSheet(res.sheet)
         else loadClaims()
-        setExportBanner(
-          `Saved & shared batch ${res.export.batchCode} (${res.export.visitCount} visit(s), est. ₹${res.export.estimatedTotalInr}). Active claim sheet reset to ₹0 pending.`
-        )
+        triggerCsvDownload(res.export.csv, res.export.filename)
+        try { soundFx.confirmSuccess?.() } catch { /* ignore audio error */ }
+        setExportBanner({
+          type: 'ok',
+          text: `Saved & shared batch ${res.export.batchCode} (${res.export.visitCount} visit(s), est. ₹${res.export.estimatedTotalInr}). Active claim sheet reset to ₹0 pending.`
+        })
       } else {
-        setExportBanner(res?.message || 'Koi naya pending claim record export ke liye nahi mila.')
+        setExportBanner({
+          type: 'err',
+          text: res?.message || 'Koi naya pending claim record export ke liye nahi mila.'
+        })
         if (res?.sheet) setSheet(res.sheet)
       }
-    } catch {
-      soundFx.errorSoft()
-      setExportBanner('CSV export nahi ho paya. Backend connection check kijiye.')
+    } catch (err) {
+      try { soundFx.errorSoft?.() } catch { /* ignore audio error */ }
+      setExportBanner({
+        type: 'err',
+        text: `CSV export nahi ho paya (${err?.message || 'Backend connection check kijiye'}).`
+      })
     } finally {
       setExporting(false)
     }
@@ -85,9 +92,11 @@ export default function ClaimScreen({ refreshKey }) {
         </p>
 
         {exportBanner && (
-          <div className="banner teal" style={{ marginTop: 8 }}>
-            <CheckCircle2 size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-            {exportBanner}
+          <div className={`banner ${exportBanner.type === 'ok' ? 'teal' : ''}`} style={{ marginTop: 8 }}>
+            {exportBanner.type === 'ok'
+              ? <CheckCircle2 size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+              : <AlertCircle size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />}
+            {exportBanner.text}
           </div>
         )}
 
