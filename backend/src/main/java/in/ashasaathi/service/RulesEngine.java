@@ -88,6 +88,8 @@ public class RulesEngine {
                 || ("HBNC_LBW_AMBER".equals(f.ruleId) && ids.contains("HBNC_VLBW_RED"))
                 || ("NCD_BORDERLINE_SUGAR_AMBER".equals(f.ruleId) && ids.contains("NCD_HIGH_SUGAR_RED"))
                 || ("TB_COUGH_2WEEKS_AMBER".equals(f.ruleId) && ids.contains("TB_PRESUMPTIVE_AMBER"))
+                || ("MATERNAL_SEVERE_HEADACHE_AMBER".equals(f.ruleId) && ids.contains("MATERNAL_PREECLAMPSIA_CLUSTER_RED"))
+                || ("UNMAPPED_URGENT_COMPLAINT_AMBER".equals(f.ruleId) && fired.stream().anyMatch(x -> "RED".equals(x.severity)))
                 || ("ANY_MISSING_VITALS".equals(f.ruleId) && fired.stream().anyMatch(x -> "RED".equals(x.severity)))
         );
 

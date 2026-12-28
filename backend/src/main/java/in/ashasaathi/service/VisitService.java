@@ -49,7 +49,9 @@ public class VisitService {
             Map.entry("haemoptysis", "खून वाली खाँसी"),
             Map.entry("weight_loss", "वज़न कम होना"),
             Map.entry("night_sweats", "रात को पसीना"),
-            Map.entry("chest_pain", "छाती में दर्द")
+            Map.entry("chest_pain", "सीने में दर्द"),
+            Map.entry("persistent_vomiting", "लगातार उल्टी"),
+            Map.entry("general_urgent_complaint", "गंभीर तकलीफ़ (एएनएम जाँच)")
     );
 
     private final BeneficiaryRepository beneficiaries;

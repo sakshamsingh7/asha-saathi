@@ -35,11 +35,14 @@ const SYMPTOM_LABELS = {
   haemoptysis: 'khoon wali khansi',
   weight_loss: 'vajan kam ho raha',
   night_sweats: 'raat ko paseena',
-  chest_pain: 'chati mein dard'
+  chest_pain: 'seene / chati mein dard',
+  persistent_vomiting: 'lagatar ulti',
+  general_urgent_complaint: 'gambhir takleef (ANM review)'
 }
 
 const QUICK_MATERNAL_SYMPTOMS = [
-  'high_fever', 'swelling', 'severe_headache', 'blurred_vision', 'bleeding', 'fits', 'dizziness', 'breathlessness'
+  'high_fever', 'swelling', 'severe_headache', 'upper_abdomen_pain', 'chest_pain',
+  'blurred_vision', 'bleeding', 'fits', 'persistent_vomiting', 'dizziness', 'breathlessness'
 ]
 const QUICK_NEWBORN_SYMPTOMS = [
   'high_fever', 'not_feeding', 'fast_breathing', 'weak_cry', 'cold_to_touch', 'yellow_palms_soles', 'umbilicus_discharge'

@@ -47,4 +47,8 @@ public class Visit {
 
     public LocalDateTime createdAt = LocalDateTime.now();
     public boolean edited;
+
+    /** Set once this visit's incentive lines have been exported & shared with ANM. */
+    public Long claimExportId;
+    public LocalDateTime claimExportedAt;
 }

@@ -607,6 +607,82 @@
       "en": "No vital measurement recorded in this visit. Marked for ANM review.",
       "action": "ANM_REVIEW",
       "source": "Conservative default: unmeasured vitals are never assumed normal"
+    },
+    {
+      "id": "ACUTE_CHEST_PAIN_RED",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "chest_pain"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Seene ya chhati mein dard gambhir lakshan ho sakta hai. Turant 108 bulayiye aur PHC/aspataal refer kijiye.",
+      "en": "Acute chest pain reported. Call 108 and refer to PHC/hospital immediately for urgent evaluation.",
+      "action": "REFER_NOW",
+      "source": "MoHFW Emergency Triage / NPCDCS acute chest pain red flag"
+    },
+    {
+      "id": "SEVERE_ABDOMINAL_PAIN_RED",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "upper_abdomen_pain"
+        ]
+      },
+      "severity": "RED",
+      "hi": "Pet mein dard (visheshkar garbhavastha ya tez dard) khatre ka nishaan ho sakta hai. Aaj hi ANM/PHC refer kijiye.",
+      "en": "Abdominal / epigastric pain reported (pre-eclampsia / acute abdomen warning). Refer to ANM/PHC promptly.",
+      "action": "REFER_NOW",
+      "source": "MoHFW MCP Card: severe/upper abdominal pain danger sign"
+    },
+    {
+      "id": "MATERNAL_SEVERE_HEADACHE_AMBER",
+      "appliesTo": [
+        "ANC",
+        "POSTNATAL",
+        "REGISTER",
+        "OTHER",
+        "NCD"
+      ],
+      "when": {
+        "anyOf": [
+          "severe_headache"
+        ]
+      },
+      "severity": "AMBER",
+      "hi": "Sir mein dard darj hua hai. Turant BP jaanch kijiye aur ANM ko batayiye (pre-eclampsia / high BP check).",
+      "en": "Headache reported. Check BP promptly and alert ANM to rule out hypertension / pre-eclampsia.",
+      "action": "CHECK_BP_AND_REFER_IF_HIGH",
+      "source": "MoHFW MCP Card: headache screening alert"
+    },
+    {
+      "id": "PERSISTENT_VOMITING_AMBER",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "persistent_vomiting"
+        ]
+      },
+      "severity": "AMBER",
+      "hi": "Lagatar ya tez ulti ho rahi hai — paani ki kami (dehydration) ka khatra. ORS dein aur ANM/PHC ko dikhayiye.",
+      "en": "Persistent or repeated vomiting reported. Give ORS / fluids and arrange ANM/PHC evaluation.",
+      "action": "HYDRATE_AND_SHOW_ANM",
+      "source": "MoHFW ANC/IMNCI persistent vomiting warning"
+    },
+    {
+      "id": "UNMAPPED_URGENT_COMPLAINT_AMBER",
+      "appliesTo": "ANY",
+      "when": {
+        "anyOf": [
+          "general_urgent_complaint"
+        ]
+      },
+      "severity": "AMBER",
+      "hi": "Gambhir ya asahniya takleef darj hui hai. Suraksha ke liye ANM/PHC se sampark karwaiye.",
+      "en": "Urgent / severe general complaint reported outside standard checklists. Flagged for prompt ANM/PHC review.",
+      "action": "ANM_REVIEW",
+      "source": "Conservative Tier-3 safety guardrail for unmapped urgent complaints"
     }
   ]
 }

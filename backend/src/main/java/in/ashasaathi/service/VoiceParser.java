@@ -49,7 +49,9 @@ public class VoiceParser {
                 "khoon", "khun", "khuna", "rakt", "raktasrav", "raktasraav", "bleeding", "blood aa", "spotting", "khoon beh"
         });
         SYMPTOMS.put("severe_headache", new String[]{
-                "sir dard", "sar dard", "sira darda", "tez sir dard", "headache", "doke dukh", "dokedukhi", "head pain", "matha dard"
+                "sir me dard", "sir mein dard", "sar me dard", "sar mein dard",
+                "sir dard", "sar dard", "sira darda", "tez sir dard", "tez sar dard",
+                "headache", "doke dukh", "dokedukhi", "head pain", "matha dard", "mathe mein dard"
         });
         SYMPTOMS.put("blurred_vision", new String[]{
                 "dhundhla", "dhundla", "dhundhala", "blur", "kam dikh", "disat nahi", "vision", "andhera chha", "aankhon ke aage"
@@ -70,13 +72,19 @@ public class VoiceParser {
                 "bukhar", "bukhara", "fever", "taap aahe", "taap ", "jvar", "jwar", "badan garam"
         });
         SYMPTOMS.put("upper_abdomen_pain", new String[]{
-                "pet ke upar dard", "pet mein tez dard", "tez pet dard", "severe abdominal pain", "epigastric"
+                "pet ke upar dard", "pet mein tez dard", "pet me tez dard", "tez pet dard",
+                "pet mein dard", "pet me dard", "pet dard", "pait me dard", "pait mein dard",
+                "severe abdominal pain", "abdominal pain", "stomach pain", "epigastric",
+                "potat dukh", "pot dukh"
         });
         SYMPTOMS.put("breathlessness", new String[]{
-                "saans phool", "sans phool", "saans lene mein", "breathless", "dam phool", "shvas", "dama lag", "saans"
+                "saans phool", "sans phool", "saans lene mein", "saans lene me", "saans nahi aa",
+                "saans ki dikkat", "saans ki takleef", "saans ruk", "breathless", "shortness of breath",
+                "dam phool", "shvas ghenyas", "dama lag"
         });
         SYMPTOMS.put("pallor", new String[]{
-                "pila", "peela", "pilapan", "pandhuraka", "pale", "pallor", "khoon ki kami", "anaemia", "anemia"
+                "chehra pila", "chehra peela", "aankh pili", "aankh peeli", "haath pila", "sharir pila",
+                "peelapan", "pilapan", "pandhuraka", "pale", "pallor", "khoon ki kami", "anaemia", "anemia"
         });
         SYMPTOMS.put("dizziness", new String[]{
                 "chakkar", "chakar", "dizzy", "dizziness", "sar ghoom", "sir ghoom"
@@ -85,7 +93,12 @@ public class VoiceParser {
                 "hilna band", "movement kam", "hal nahi", "reduced movement", "halachal", "bachcha hil nahi"
         });
         SYMPTOMS.put("foul_discharge", new String[]{
-                "badbu", "badabu", "badboodar", "foul", "discharge", "pani ja", "paani aa raha", "paani chhoot"
+                "badbu", "badabu", "badboodar", "foul", "discharge", "pani ja", "paani aa raha",
+                "paani chhoot", "pani chhoot", "water broke", "leaking fluid"
+        });
+        SYMPTOMS.put("persistent_vomiting", new String[]{
+                "lagatar ulti", "baar baar ulti", "bar bar ulti", "bahut ulti", "tez ulti",
+                "ulti ruk nahi", "severe vomiting", "persistent vomiting", "khoon ki ulti", "ulti ho rahi"
         });
 
         // --- newborn danger signs: MoHFW HBNC / IMNCI job aid ---
@@ -103,10 +116,17 @@ public class VoiceParser {
                 "peelapan", "pilapana", "pilia", "piliya", "peeliya", "kavil", "jaundice", "yellow", "peele"
         });
         SYMPTOMS.put("pus_skin", new String[]{"phunsi", "phunasi", "pustule", "daane", "rash", "pus"});
-        SYMPTOMS.put("umbilicus_discharge", new String[]{"nabhi", "naabhi", "umbilic", "cord se", "bemba"});
-        SYMPTOMS.put("eye_discharge", new String[]{"aankh se paani", "ankha", "eye discharge", "aankh pak", "dola"});
+        SYMPTOMS.put("umbilicus_discharge", new String[]{
+                "nabhi se paani", "nabhi se pani", "nabhi pak", "nabhi lal", "nabhi mein sujan",
+                "nabhi me sujan", "nabhi se khoon", "nabhi se mawad", "naabhi se",
+                "umbilicus discharge", "umbilical infection", "cord se", "cord pus", "cord red", "bemba pak"
+        });
+        SYMPTOMS.put("eye_discharge", new String[]{"aankh se paani", "aankh se pani", "eye discharge", "aankh pak", "aankh lal", "dola pak"});
         SYMPTOMS.put("convulsion", new String[]{"bachche ko daura", "convulsion", "aakadi ye"});
-        SYMPTOMS.put("cold_to_touch", new String[]{"thanda", "thandaa", "cold to touch", "badan thanda", "gar thand", "anga thanda"});
+        SYMPTOMS.put("cold_to_touch", new String[]{
+                "cold to touch", "badan thanda", "sharir thanda", "shareer thanda", "bachcha thanda",
+                "baby thanda", "haath pair thande", "hath pair thande", "thanda pad", "gar thand", "anga thanda"
+        });
 
         // --- TB presumptive symptoms: NTEP case definition ---
         SYMPTOMS.put("cough_2weeks", new String[]{
@@ -119,7 +139,19 @@ public class VoiceParser {
         });
         SYMPTOMS.put("weight_loss", new String[]{"wazan kam", "vajan ghatla", "vajan kam ho raha", "weight loss", "vajan ghata"});
         SYMPTOMS.put("night_sweats", new String[]{"raat ko paseena", "raatri ghaam", "night sweats", "raat mein paseena"});
-        SYMPTOMS.put("chest_pain", new String[]{"chati mein dard", "chest pain", "chhati dukh", "seene mein dard"});
+        SYMPTOMS.put("chest_pain", new String[]{
+                "seene me dard", "seene mein dard", "sine me dard", "sine mein dard",
+                "chati me dard", "chati mein dard", "chhati me dard", "chhati mein dard",
+                "chhati dukh", "chest pain", "chest tightness", "seene mein jakdan", "seene me jakdan"
+        });
+        // --- Tier-3 catch-all urgency guardrail for any unmapped severe complaint ---
+        SYMPTOMS.put("general_urgent_complaint", new String[]{
+                "bahut tez dard", "asahniya dard", "tez dard ho raha", "tez dard hai",
+                "tabiyat bahut kharab", "tabiyat kharab", "halat kharab", "halat gambhir",
+                "emergency", "turant doctor", "hospital le jaana", "severe pain", "very sick",
+                "critical condition", "kamar mein tez dard", "kamar me tez dard",
+                "pair sunn", "haath sunn", "gale mein sujan", "gale me sujan"
+        });
 
         // --- actions she reports doing ---
         ACTIONS.put("ifa_given", new String[]{"iron", "ifa", "lal goli", "lohachi goli", "folic"});
@@ -241,8 +273,8 @@ public class VoiceParser {
         if (histWt != null) parts.add("vajan " + histWt + " kilo");
         Matcher bp = Pattern.compile("(\\d{2,3})\\s*(?:/|by|bata|bai|baay|-|var)\\s*(\\d{2,3})").matcher(segment);
         if (bp.find()) parts.add("BP " + bp.group(1) + "/" + bp.group(2));
-        Matcher temp = Pattern.compile("(?:bukhar|bukhara|temperature|temp|fever|taap|jvar)\\D{0,10}(\\d{2,3}(?:\\.\\d)?)").matcher(segment);
-        if (temp.find()) parts.add("temperature " + temp.group(1));
+        Double histTemp = extractTempF(segment);
+        if (histTemp != null) parts.add("temperature " + histTemp + "F");
         Matcher hbM = Pattern.compile("(?:hb|haemoglobin|hemoglobin)\\D{0,10}(\\d{1,2}(?:\\.\\d)?)").matcher(segment);
         if (hbM.find()) parts.add("Hb " + hbM.group(1));
         if (parts.isEmpty()) return null;
@@ -314,12 +346,11 @@ public class VoiceParser {
             existing.notes.add("Vajan " + existing.weightKg + " kilo mein badla gaya.");
         }
 
-        Matcher temp = Pattern.compile("(?:bukhar|bukhara|temperature|temp|fever|taap|jvar)\\D{0,12}(\\d{2,3}(?:\\.\\d)?)").matcher(t);
-        if (temp.find()) {
-            double v = Double.parseDouble(temp.group(1));
-            existing.tempF = v < 45 ? Math.round((v * 9 / 5 + 32) * 10) / 10.0 : v;
+        Double corrTemp = extractTempF(t);
+        if (corrTemp != null) {
+            existing.tempF = corrTemp;
             existing.fieldSource.put("tempF", "correction");
-            existing.notes.add("Temperature badla gaya.");
+            existing.notes.add("Temperature " + corrTemp + "°F mein badla gaya.");
         }
 
         Matcher sugar = Pattern.compile("(?:sugar|blood sugar|madhumeh|rbs|fbs)\\D{0,10}(\\d{2,3})").matcher(t);
@@ -588,15 +619,9 @@ public class VoiceParser {
             d.notes.add("BP ke do number ulte lage, seedha kar diya. Jaanch lijiye.");
         }
 
-        Matcher temp = Pattern.compile("(?:bukhar|bukhara|temperature|temp|fever|taap|jvar)\\D{0,12}(\\d{2,3}(?:\\.\\d)?)").matcher(t);
-        if (temp.find()) {
-            double v = Double.parseDouble(temp.group(1));
-            if (v < 45) {
-                d.tempF = Math.round((v * 9 / 5 + 32) * 10) / 10.0;
-                d.notes.add(v + " degree Celsius ko " + d.tempF + " Fahrenheit maana gaya.");
-            } else {
-                d.tempF = v;
-            }
+        Double parsedTemp = extractTempF(t);
+        if (parsedTemp != null) {
+            d.tempF = parsedTemp;
         }
 
         Double parsedWt = extractWeightKg(t);
@@ -639,6 +664,32 @@ public class VoiceParser {
      *   - "2900 gram", "850 gm" -> converted to kg
      *   - "vajan 58", "weight is 62.5" (keyword followed by value even without repeating kg)
      */
+    /**
+     * Safely parses physiological body temperature (34.0-43.0 C -> F, or 93.0-109.0 F).
+     * Never mistakes adjacent BP ("bukhar hai, BP 152/96") or weight ("bukhar aur vajan 58 kg")
+     * for a body temperature.
+     */
+    public static Double extractTempF(String text) {
+        if (text == null || text.isBlank()) return null;
+        String cleaned = text
+                .replaceAll("\\b\\d{2,3}\\s*(?:/|by|bata|bai|baay)\\s*\\d{2,3}\\b", " ")
+                .replaceAll("(?<!\\d)\\d{1,3}(?:\\.\\d{1,3})?\\s*(?:kg|kgs|kilo|kilos|kilogram|kilograms|gram|grams|gm)\\b", " ")
+                .replaceAll("(?:bp|blood pressure|vajan|wajan|wazan|weight|hb|haemoglobin|hemoglobin|sugar|blood sugar)\\D{0,8}\\d{1,3}(?:\\.\\d)?", " ");
+        Matcher explicit = Pattern.compile("(?<!\\d)(\\d{2,3}(?:\\.\\d)?)\\s*(?:°?\\s*(?:f|c|fahrenheit|celsius|degree|digri))\\b").matcher(cleaned);
+        if (explicit.find()) {
+            double v = Double.parseDouble(explicit.group(1));
+            if (v >= 34.0 && v <= 43.0) return Math.round((v * 9 / 5 + 32) * 10) / 10.0;
+            if (v >= 93.0 && v <= 109.0) return v;
+        }
+        Matcher labeled = Pattern.compile("(?:bukhar|bukhara|temperature|temp|fever|taap|jvar)[^0-9,;\\.]{0,12}(?<!\\d)(\\d{2,3}(?:\\.\\d)?)(?!\\s*(?:/|kg|kilo|gram|gm|mmhg))").matcher(cleaned);
+        if (labeled.find()) {
+            double v = Double.parseDouble(labeled.group(1));
+            if (v >= 34.0 && v <= 43.0) return Math.round((v * 9 / 5 + 32) * 10) / 10.0;
+            if (v >= 93.0 && v <= 109.0) return v;
+        }
+        return null;
+    }
+
     public static Double extractWeightKg(String text) {
         if (text == null || text.isBlank()) return null;
         Matcher kg = Pattern.compile(

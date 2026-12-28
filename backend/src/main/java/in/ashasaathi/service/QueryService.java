@@ -59,15 +59,23 @@ public class QueryService {
             int visitsCount = ((Number) sheet.getOrDefault("visitsRecorded", 0)).intValue();
             int verified = ((Number) sheet.getOrDefault("verifiedTotalInr", 0)).intValue();
             int estimated = ((Number) sheet.getOrDefault("estimatedTotalInr", 0)).intValue();
+            int exportedVisitsCount = ((Number) sheet.getOrDefault("exportedVisitsCount", 0)).intValue();
+            int exportedEstimated = ((Number) sheet.getOrDefault("exportedEstimatedTotalInr", 0)).intValue();
             out.put("useTab", "claim");
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> lines = (List<Map<String, Object>>) sheet.getOrDefault("lines", List.of());
             out.put("records", lines);
+            String exportedTailEn = exportedVisitsCount > 0
+                    ? " (" + exportedVisitsCount + " visit(s), ₹" + exportedEstimated + " already exported & shared.)"
+                    : "";
+            String exportedTailHi = exportedVisitsCount > 0
+                    ? " इसके अलावा " + exportedVisitsCount + " विज़िट (" + exportedEstimated + " रुपये) पहले ही एक्सपोर्ट और शेयर की जा चुकी हैं।"
+                    : "";
             return reply(out,
-                    "Is mahine (" + ym + ") " + visitsCount + " visit(s) darj hui hain. Estimated total ₹" + estimated
-                            + " hai (verified NHM ₹" + verified + " + indicative state-NHM reference rates).",
-                    "इस महीने कुल " + visitsCount + " विज़िट दर्ज हुई हैं। आपका अनुमानित कुल हिसाब " + estimated
-                            + " रुपये है, जिसमें वेरिफाइड एनएचएम " + verified + " रुपये शामिल हैं।");
+                    "Is mahine (" + ym + ") " + visitsCount + " visit(s) pending hain. Estimated total ₹" + estimated
+                            + " hai (verified NHM ₹" + verified + " + indicative state-NHM reference rates)." + exportedTailEn,
+                    "इस महीने " + visitsCount + " विज़िट पेंडिंग हैं। आपका अनुमानित कुल हिसाब " + estimated
+                            + " रुपये है, जिसमें वेरिफाइड एनएचएम " + verified + " रुपये शामिल हैं।" + exportedTailHi);
         }
 
         // 3. Today's completed visits

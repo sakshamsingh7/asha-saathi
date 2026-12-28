@@ -201,6 +201,14 @@ public class ExtractionService {
                 usedAny = true;
             }
         }
+        if (j.hasNonNull("otherComplaint")) {
+            String other = j.get("otherComplaint").asText("").trim();
+            if (!other.isBlank()) {
+                String entry = "Other complaint captured: " + other;
+                if (!d.notes.contains(entry)) d.notes.add(entry);
+                usedAny = true;
+            }
+        }
 
         // 6. Vitals (fill nulls only — never overwrite deterministic values)
         usedAny |= fillInt(d, j, "pregnancyMonth");

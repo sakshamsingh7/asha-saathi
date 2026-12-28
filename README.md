@@ -186,7 +186,7 @@ Ships with `render.yaml`, multi-stage `Dockerfile`, and `start.sh` (auto-wires R
 ## Automated Verification & Test Suite
 
 ```powershell
-# 1. Backend JUnit 5 Suite (13 tests covering zero-seed DB, Mother-ID hijack guard,
+# 1. Backend JUnit 5 Suite (18 tests covering zero-seed DB, Mother-ID hijack guard,
 #    PREGNANT->POSTNATAL transition, high fever + peron me soojan RED alert,
 #    clause-bounded negation, post-visit due suppression, UIP 24h/15d/1yr cutoffs,
 #    indicative NHM claims, Devanagari & Voice Q&A, 10 Indian langs, Bulbul chunker & WAV stitching)

@@ -26,7 +26,7 @@ function formatTimer(sec) {
   return `${m}:${s}`
 }
 
-export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
+export default function SpeakScreen({ config, prefillSample, onClearPrefillSample, onSaved, onReportAudioIssue }) {
   const [lang, setLang] = useState('hi-IN')
   const [text, setText] = useState('')
   const [micMode, setMicMode] = useState('saaras')
@@ -69,6 +69,7 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
   const cameraVideoRef = useRef(null)
   const cameraStreamRef = useRef(null)
   const previewUrlRef = useRef(null)
+  const lastPrefillIdRef = useRef(null)
 
   const refreshRoster = () => {
     api.beneficiaries().then(setBeneficiaries).catch(() => {})
@@ -379,6 +380,23 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
     }
   }
 
+  useEffect(() => {
+    if (!cameraOpen || !cameraVideoRef.current || !cameraStreamRef.current) return
+    cameraVideoRef.current.srcObject = cameraStreamRef.current
+    cameraVideoRef.current.play().catch(() => {})
+  }, [cameraOpen])
+
+  useEffect(() => {
+    if (!prefillSample?.text || !prefillSample?.id) return
+    if (lastPrefillIdRef.current === prefillSample.id) return
+    lastPrefillIdRef.current = prefillSample.id
+    setText(prefillSample.text)
+    setMessage(null)
+    onClearPrefillSample?.()
+    submit(prefillSample.text, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefillSample?.id])
+
   const submitCorrection = async (correctionText) => {
     setCorrectionMode(false)
     if (!pending.current) return
@@ -503,12 +521,10 @@ export default function SpeakScreen({ config, onSaved, onReportAudioIssue }) {
       })
       cameraStreamRef.current = stream
       setCameraOpen(true)
-      setTimeout(() => {
-        if (cameraVideoRef.current) {
-          cameraVideoRef.current.srcObject = stream
-          cameraVideoRef.current.play().catch(() => {})
-        }
-      }, 40)
+      if (cameraVideoRef.current) {
+        cameraVideoRef.current.srcObject = stream
+        cameraVideoRef.current.play().catch(() => {})
+      }
     } catch {
       // Graceful fallback to native camera picker if webcam permission denied or unavailable
       setCameraOpen(false)

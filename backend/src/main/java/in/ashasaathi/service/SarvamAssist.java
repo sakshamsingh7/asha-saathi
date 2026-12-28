@@ -74,12 +74,16 @@ public class SarvamAssist {
               swelling, fits, high_fever, upper_abdomen_pain, breathlessness, pallor, dizziness,
               reduced_movement, foul_discharge, not_feeding, weak_cry,
               fast_breathing, yellow_palms_soles, pus_skin, umbilicus_discharge, cold_to_touch,
-              cough_2weeks, haemoptysis, weight_loss, night_sweats, chest_pain; map Hindi/Hinglish
-              like 'peron me soojan'/'sujan' -> swelling, 'tez bukhar'/'high fever' -> high_fever)
+              cough_2weeks, haemoptysis, weight_loss, night_sweats, chest_pain,
+              persistent_vomiting, general_urgent_complaint; map Hindi/Hinglish
+              like 'peron me soojan'/'sujan' -> swelling, 'tez bukhar'/'high fever' -> high_fever,
+              'pet me dard' -> upper_abdomen_pain, 'seene me dard' -> chest_pain,
+              'sir me dard' -> severe_headache, 'lagatar ulti' -> persistent_vomiting)
             actions (array of strings, ONLY from: ifa_given, calcium_given, tt_given, counselled,
               referred, escorted, weighed, bcg_checked, breastfeeding_counselled, registered,
               condom_given, pills_given, iucd_counselled, injectable_given,
               sterilization_counselled, fp_counselled, dose_given)
+            otherComplaint (string, concise capture of any other health complaint not in the list above, e.g. back pain, acidity, rash, ear pain)
             motherSeparateNote (string, any symptom/status about the mother mentioned during a baby visit)
 
             Do not give medical advice. Do not assess severity or urgency. Do not decide whether to refer anyone.

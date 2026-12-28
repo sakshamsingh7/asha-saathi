@@ -9,6 +9,7 @@ import in.ashasaathi.dto.DueItem;
 import in.ashasaathi.dto.TtsRequest;
 import in.ashasaathi.dto.TtsResult;
 import in.ashasaathi.repo.BeneficiaryRepository;
+import in.ashasaathi.repo.ClaimExportRepository;
 import in.ashasaathi.repo.VisitRepository;
 import in.ashasaathi.service.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,10 +38,12 @@ class AshaSaathiCoreTests {
     @Autowired private ClaimService claimService;
     @Autowired private BeneficiaryRepository beneficiaries;
     @Autowired private VisitRepository visits;
+    @Autowired private ClaimExportRepository claimExports;
     @Autowired private ObjectMapper mapper;
 
     @BeforeEach
     void cleanDb() {
+        claimExports.deleteAll();
         visits.deleteAll();
         beneficiaries.deleteAll();
     }
@@ -391,6 +394,87 @@ class AshaSaathiCoreTests {
         Map<String, Object> qSym = queryService.ask("Meera Devi ke lakshan kya hain?");
         assertTrue(String.valueOf(qSym.get("answer")).toLowerCase().contains("high risk"));
         assertNotNull(qSym.get("answerDevanagari"));
+    }
+
+
+    @Test
+    void claimExportResetsPendingSheetAndPreservesExportHistory() {
+        Draft anc = new Draft();
+        anc.intent = "ANC";
+        anc.beneficiaryName = "Kavita Devi";
+        anc.beneficiaryType = "PREGNANT";
+        anc.village = "Sitapur";
+        anc.pregnancyMonth = 7;
+        anc.rawText = "Sitapur ki Kavita Devi ko tez bukhar aur peron me soojan hai";
+        visitService.confirm(anc);
+
+        java.time.YearMonth ym = java.time.YearMonth.now();
+        Map<String, Object> before = claimService.monthlySheet(ym);
+        assertEquals(1, ((Number) before.get("visitsRecorded")).intValue());
+        int estBefore = ((Number) before.get("estimatedTotalInr")).intValue();
+        assertTrue(estBefore > 0);
+
+        Map<String, Object> exported = claimService.exportAndReset(ym);
+        assertEquals(Boolean.TRUE, exported.get("ok"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> after = (Map<String, Object>) exported.get("sheet");
+        assertEquals(0, ((Number) after.get("visitsRecorded")).intValue(), "Pending visits must reset to 0 after export");
+        assertEquals(0, ((Number) after.get("estimatedTotalInr")).intValue(), "Pending INR total must reset to 0 after export");
+        assertEquals(1, ((Number) after.get("exportedVisitsCount")).intValue(), "Exported count must preserve shared records");
+        assertEquals(estBefore, ((Number) after.get("exportedEstimatedTotalInr")).intValue());
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> history = (List<Map<String, Object>>) after.get("exports");
+        assertEquals(1, history.size());
+    }
+
+    @Test
+    void temperatureRegexNeverGrabsBpOrWeightDigits() {
+        assertNull(VoiceParser.extractTempF("kavita ko tez bukhar hai, bp 152/96"));
+        assertNull(VoiceParser.extractTempF("riya ko bukhar aur vajan 58 kg hai"));
+        assertEquals(101.4, VoiceParser.extractTempF("kavita ko bukhar 101.4 degree hai"));
+        assertEquals(101.3, VoiceParser.extractTempF("temperature 38.5 c hai"));
+    }
+
+    @Test
+    void falsePositiveSingleWordTrapsAreBlocked() {
+        Draft d1 = voiceParser.parse("Bachche ko ORS aur polio drop pila diya, nabhi bilkul saaf hai, saans normal chal rahi hai, thanda paani mat dena", "hi-IN", List.of());
+        d1.beneficiaryName = "Vivaan";
+        d1.beneficiaryType = "NEWBORN";
+        d1.intent = "HBNC";
+        Draft preview = visitService.preview(d1);
+
+        assertFalse(preview.symptoms.contains("pallor"), "'pila diya' must not trigger pallor");
+        assertFalse(preview.symptoms.contains("umbilicus_discharge"), "'nabhi saaf hai' must not trigger infection");
+        assertFalse(preview.symptoms.contains("cold_to_touch"), "'thanda paani' must not trigger hypothermia");
+        assertFalse(preview.symptoms.contains("breathlessness"), "'saans normal' must not trigger breathlessness");
+    }
+
+    @Test
+    void chestPainAbdominalPainHeadacheAndUnmappedUrgencyAreHandledDeterministically() {
+        Draft dChest = voiceParser.parse("Rampur ke Suresh ko seene me dard ho raha hai", "hi-IN", List.of());
+        dChest.beneficiaryName = "Suresh";
+        Draft pChest = visitService.preview(dChest);
+        assertTrue(pChest.symptoms.contains("chest_pain"));
+        assertEquals("RED", rulesEngine.worstSeverity(pChest.flags));
+
+        Draft dPet = voiceParser.parse("Sitapur ki Rekha ko pet me dard hai", "hi-IN", List.of());
+        dPet.beneficiaryName = "Rekha";
+        Draft pPet = visitService.preview(dPet);
+        assertTrue(pPet.symptoms.contains("upper_abdomen_pain"));
+        assertEquals("RED", rulesEngine.worstSeverity(pPet.flags));
+
+        Draft dHead = voiceParser.parse("Rampur ki Pooja ko sir me dard hai", "hi-IN", List.of());
+        dHead.beneficiaryName = "Pooja";
+        Draft pHead = visitService.preview(dHead);
+        assertTrue(pHead.symptoms.contains("severe_headache"));
+        assertEquals("AMBER", rulesEngine.worstSeverity(pHead.flags));
+
+        Draft dUrgent = voiceParser.parse("Mohanpur ki Radha ki tabiyat bahut kharab hai aur kamar me tez dard hai", "hi-IN", List.of());
+        dUrgent.beneficiaryName = "Radha";
+        Draft pUrgent = visitService.preview(dUrgent);
+        assertTrue(pUrgent.symptoms.contains("general_urgent_complaint"));
+        assertEquals("AMBER", rulesEngine.worstSeverity(pUrgent.flags));
     }
 
     private static byte[] makeMinimalWav(int pcmLen) {

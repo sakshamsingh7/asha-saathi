@@ -329,6 +329,22 @@ public class ApiController {
                 .body(claims.csv(ym));
     }
 
+    @PostMapping("/claims/export")
+    public Map<String, Object> exportAndResetClaims(@RequestParam(required = false) String month) {
+        YearMonth ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month);
+        return claims.exportAndReset(ym);
+    }
+
+    @GetMapping(value = "/claims/exports/{id}.csv", produces = "text/csv")
+    public ResponseEntity<String> downloadExportedCsv(@PathVariable Long id) {
+        return claims.findExport(id)
+                .map(exp -> ResponseEntity.ok()
+                        .header("Content-Disposition", "attachment; filename=asha-claim-" + exp.monthKey + "-" + exp.batchCode.toLowerCase(Locale.ROOT) + ".csv")
+                        .contentType(MediaType.valueOf("text/csv"))
+                        .body(exp.csvContent == null ? "" : exp.csvContent))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @PostMapping("/ask")
     public Map<String, Object> ask(@RequestBody Map<String, String> body) {
         return query.ask(body.get("question"));
