@@ -523,7 +523,7 @@ public class VoiceParser {
         // Pattern A0: "<Village> ki/ke/ka <FirstName [LastName]> ka/ki/ke/ko/ne"
         // Handles "Sitapur ki Priyanka ka naya garbh panjikaran..." without mistaking the village for the name!
         Matcher villageAndName = Pattern.compile(
-                "([a-z]{3,})\s+(?:ki|ke|ka)\s+([a-z]{3,})(?:\s+([a-z]{3,}))?\s+(?:ka|ki|ke|ko|ne)\b"
+                "([a-z]{3,})\\s+(?:ki|ke|ka)\\s+([a-z]{3,})(?:\\s+([a-z]{3,}))?\\s+(?:ka|ki|ke|ko|ne)\\b"
         ).matcher(t);
         if (villageAndName.find()) {
             String maybeVillage = Transliteration.stripNameSuffix(villageAndName.group(1));

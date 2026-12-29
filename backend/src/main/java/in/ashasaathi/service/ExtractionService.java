@@ -379,7 +379,7 @@ public class ExtractionService {
     private static boolean hasExplicitNumberCue(String rawText) {
         if (rawText == null || rawText.isBlank()) return false;
         String rom = Transliteration.romanise(rawText).toLowerCase(Locale.ROOT);
-        if (rom.matches(".*\d.*")) return true;
+        if (rom.matches(".*\\d.*")) return true;
         String padded = " " + rom.replaceAll("[^a-z]", " ") + " ";
         for (String w : new String[]{
                 " ek ", " do ", " teen ", " tin ", " char ", " chaar ", " panch ", " paanch ",
