@@ -31,9 +31,6 @@ final class Transliteration {
 
         put(MATRAS, "\u093E \u093F \u0940 \u0941 \u0942 \u0943 \u0947 \u0948 \u094B \u094C",
                 "a i i u u ri e ai o au");
-        MATRAS.put('\u0902', "n");  // anusvara
-        MATRAS.put('\u0901', "n");  // chandrabindu
-        MATRAS.put('\u0903', "h");  // visarga
     }
 
     private static void put(Map<Character, String> target, String keys, String values) {
@@ -69,6 +66,14 @@ final class Transliteration {
             String vowel = INDEPENDENT_VOWELS.get(c);
             if (vowel != null) {
                 out.append(vowel);
+                char next = i + 1 < input.length() ? input.charAt(i + 1) : 0;
+                if (next == '\u0902' || next == '\u0901') {
+                    out.append('n');
+                    i++;
+                } else if (next == '\u0903') {
+                    out.append('h');
+                    i++;
+                }
                 continue;
             }
 
@@ -82,12 +87,21 @@ final class Transliteration {
             } else if (MATRAS.containsKey(next)) {
                 out.append(MATRAS.get(next));
                 i++;
-                // A matra can be followed by anusvara: मों
+                // A matra can be followed by anusvara/chandrabindu: मों, हाँ
                 char after = i + 1 < input.length() ? input.charAt(i + 1) : 0;
                 if (after == '\u0902' || after == '\u0901') {
                     out.append('n');
                     i++;
+                } else if (after == '\u0903') {
+                    out.append('h');
+                    i++;
                 }
+            } else if (next == '\u0902' || next == '\u0901') {
+                out.append("an");                        // implicit 'a' + anusvara: यं -> yan, पं -> pan
+                i++;
+            } else if (next == '\u0903') {
+                out.append("ah");                        // implicit 'a' + visarga
+                i++;
             } else {
                 out.append('a');                         // implicit vowel
             }
@@ -96,12 +110,14 @@ final class Transliteration {
     }
 
     /**
-     * Grammar suffixes glued to names: रीमाच्या -> rimachya -> rima.
-     * Marathi, Hindi and English possessives are all stripped here.
+     * Only strip truly glued possessive/honorific suffixes (Marathi "रीमाच्या" -> "rima",
+     * English "Priya's" -> "Priya", honorific "Sunitaji" -> "Sunita").
+     * Do NOT strip standalone Hindi postpositions ("ka", "ki", "ke", "ko", "ni", "ne", "la", "se")
+     * because those are separate words in Hindi and stripping them corrupts real Indian names
+     * like Priyanka, Monika, Deepika, Radhika, Shivani, Roshni, Kamla, and Shukla.
      */
     private static final String[] NAME_SUFFIXES = {
-            "chya", "cya", "chi", "cha", "che", "chyaa", "ney", "ne", "ni", "la", "las",
-            "ke", "ki", "ka", "ko", "se", "se", "ji", "'s", "s'"
+            "chyaa", "chya", "cya", "'s", "s'", "ji"
     };
 
     static String stripNameSuffix(String token) {
