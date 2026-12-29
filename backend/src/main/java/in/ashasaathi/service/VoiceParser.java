@@ -43,6 +43,20 @@ public class VoiceParser {
             "complaints", "delivery", "anc", "asha", "anm", "phc", "sujan", "sujana", "soojan", "suj", "peron", "pairon", "pairo", "high"
     ));
 
+    /**
+     * Common Indian surnames / honorifics that MUST NEVER match a beneficiary on their own.
+     * Prevents "Anita Devi" or "Kavita Devi" from silently matching an existing "Pooja Devi".
+     */
+    static final Set<String> GENERIC_SURNAMES = Set.of(
+            "devi", "debi", "kumari", "kumar", "kumara", "sharma", "sarma", "verma", "varma",
+            "tiwari", "tivari", "yadav", "yadava", "singh", "sinha", "patel", "patela",
+            "gupta", "mishra", "misra", "pandey", "pande", "dubey", "dube", "chauhan",
+            "bai", "kaur", "begum", "begama", "bibi", "khatoon", "khatun", "bano",
+            "khan", "khana", "ansari", "sheikh", "maurya", "prajapati", "sahu", "rawat",
+            "thakur", "das", "pal", "saini", "jaiswal", "bhatt", "joshi", "nayak",
+            "reddy", "nair", "baby", "bachcha", "shishu", "ji", "didi"
+    );
+
     static {
         // --- maternal & general danger signs: brand-new v2 lexicon (Hindi, Hinglish, Marathi, English) ---
         SYMPTOMS.put("bleeding", new String[]{
@@ -461,25 +475,29 @@ public class VoiceParser {
 
         for (Beneficiary b : known) {
             if (b.name == null) continue;
-            for (String namePart : normalise(b.name).split(" ")) {
-                if (namePart.length() < 3) continue;
-                for (String tok : tokens) {
-                    String stem = Transliteration.stripNameSuffix(tok);
-                    if (stem.length() < 3 || STOPWORDS.contains(stem)) continue;
-                    int dist = editDistance(stem, namePart);
-                    // Tight on purpose. A loose match silently files one woman's
-                    // visit under another woman's name, which is worse than not
-                    // matching at all: "megha" must NOT become "rekha" just
-                    // because they are two edits apart. So the first letter has
-                    // to agree, and the budget scales with the name's length.
-                    if (stem.charAt(0) != namePart.charAt(0)) continue;
-                    int tolerance = namePart.length() <= 4 ? 0
-                            : namePart.length() <= 6 ? 1 : 2;
-                    if (dist <= tolerance && dist < bestScore) {
-                        bestScore = dist;
-                        best = b;
-                        bestToken = tok;
-                    }
+            String[] parts = normalise(b.name).split(" ");
+            String givenName = "";
+            for (String p : parts) {
+                if (p.length() >= 3 && !GENERIC_SURNAMES.contains(p)) {
+                    givenName = p;
+                    break;
+                }
+            }
+            if (givenName.isEmpty()) continue;
+
+            for (String tok : tokens) {
+                String stem = Transliteration.stripNameSuffix(tok);
+                if (stem.length() < 3 || STOPWORDS.contains(stem) || GENERIC_SURNAMES.contains(stem)) continue;
+                if (stem.charAt(0) != givenName.charAt(0)) continue;
+                int dist = editDistance(stem, givenName);
+                // Tight on purpose: match ONLY on the person's distinctive given name
+                // (never on shared surnames like "Devi", "Sharma", "Verma", "Kumar").
+                int tolerance = givenName.length() <= 4 ? 0
+                        : givenName.length() <= 6 ? 1 : 2;
+                if (dist <= tolerance && dist < bestScore) {
+                    bestScore = dist;
+                    best = b;
+                    bestToken = tok;
                 }
             }
         }
@@ -501,6 +519,28 @@ public class VoiceParser {
         // The ke-ghar pattern tries two-word capture first (first+last name),
         // strips a leading stopword if present ("aaj rekha" → "Rekha"),
         // then falls back to single-word capture for the remaining patterns.
+
+        // Pattern A0: "<Village> ki/ke/ka <FirstName [LastName]> ka/ki/ke/ko/ne"
+        // Handles "Sitapur ki Priyanka ka naya garbh panjikaran..." without mistaking the village for the name!
+        Matcher villageAndName = Pattern.compile(
+                "([a-z]{3,})\s+(?:ki|ke|ka)\s+([a-z]{3,})(?:\s+([a-z]{3,}))?\s+(?:ka|ki|ke|ko|ne)\b"
+        ).matcher(t);
+        if (villageAndName.find()) {
+            String maybeVillage = Transliteration.stripNameSuffix(villageAndName.group(1));
+            String first = Transliteration.stripNameSuffix(villageAndName.group(2));
+            String second = villageAndName.group(3) == null ? null : Transliteration.stripNameSuffix(villageAndName.group(3));
+            if (!STOPWORDS.contains(first) && !isLexiconWord(first) && first.length() >= 3) {
+                String full = first;
+                if (second != null && !STOPWORDS.contains(second) && !isLexiconWord(second) && second.length() >= 3) {
+                    full = first + " " + second;
+                }
+                if ((d.village == null || d.village.isBlank()) && !STOPWORDS.contains(maybeVillage) && !isLexiconWord(maybeVillage)) {
+                    d.village = capitalise(maybeVillage);
+                }
+                acceptNewName(d, full, "new-from-sentence");
+                return;
+            }
+        }
 
         // Pattern A: TWO words before "ke ghar/ghara" (handles full names)
         Matcher twoWord = Pattern.compile(

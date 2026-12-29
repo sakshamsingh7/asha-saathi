@@ -477,6 +477,78 @@ class AshaSaathiCoreTests {
         assertEquals("AMBER", rulesEngine.worstSeverity(pUrgent.flags));
     }
 
+
+    @Test
+    void newBeneficiaryPriyankaIsNeverHijackedToExistingPoojaDeviEvenIfLlmHallucinatesId() {
+        Beneficiary pooja = beneficiaries.save(new Beneficiary("पूजा देवी", "ADULT", "सीतापुर"));
+
+        String utterance = "सीतापुर की प्रियंका का नया गर्भ पंजीकरण करना है। महीने का गर्भ है।";
+        Draft d = voiceParser.parse(utterance, "hi-IN", beneficiaries.findAllByOrderByIdDesc());
+
+        // Simulate Sarvam-105B hallucinating matchedBeneficiaryId = pooja.id and pregnancyMonth = 1
+        ObjectNode llmJson = mapper.createObjectNode();
+        llmJson.put("matchedBeneficiaryId", pooja.id);
+        llmJson.put("beneficiaryName", "प्रियंका");
+        llmJson.put("beneficiaryType", "PREGNANT");
+        llmJson.put("intent", "REGISTER");
+        llmJson.put("village", "सीतापुर");
+        llmJson.put("pregnancyMonth", 1);
+
+        extractionService.applyExtractedJson(d, llmJson, true, beneficiaries.findAllByOrderByIdDesc());
+        Draft preview = visitService.preview(d);
+
+        assertNull(preview.beneficiaryId, "Priyanka MUST NOT be hijacked to existing Pooja Devi #" + pooja.id);
+        assertEquals("प्रियंका", preview.beneficiaryName);
+        assertEquals("PREGNANT", preview.beneficiaryType);
+        assertTrue(preview.isNewBeneficiary);
+        assertNull(preview.pregnancyMonth, "Must NOT accept hallucinated pregnancyMonth when no number was spoken");
+
+        // Even worse case: LLM hallucinates BOTH matchedBeneficiaryId=pooja.id AND beneficiaryName="पूजा देवी"
+        Draft d2 = voiceParser.parse(utterance, "hi-IN", beneficiaries.findAllByOrderByIdDesc());
+        ObjectNode badLlmJson = mapper.createObjectNode();
+        badLlmJson.put("matchedBeneficiaryId", pooja.id);
+        badLlmJson.put("beneficiaryName", "पूजा देवी");
+        badLlmJson.put("beneficiaryType", "PREGNANT");
+        badLlmJson.put("intent", "REGISTER");
+        badLlmJson.put("village", "सीतापुर");
+        extractionService.applyExtractedJson(d2, badLlmJson, true, beneficiaries.findAllByOrderByIdDesc());
+        Draft preview2 = visitService.preview(d2);
+
+        assertNull(preview2.beneficiaryId, "Must reject hallucinated ID even when LLM also copied DB name");
+        assertTrue(preview2.beneficiaryName.toLowerCase().contains("priyank"),
+                "Must keep VoiceParser's Priyanka instead of hallucinated Pooja Devi, got: " + preview2.beneficiaryName);
+    }
+
+    @Test
+    void sharedSurnameDeviNeverHijacksNewWomanToExistingPoojaDevi() {
+        Beneficiary pooja = beneficiaries.save(new Beneficiary("Pooja Devi", "PREGNANT", "Sitapur"));
+
+        Draft d = voiceParser.parse("Sitapur ki Anita Devi ka naya garbh panjikaran karna hai, 3 mahine ka garbh hai",
+                "hi-IN", beneficiaries.findAllByOrderByIdDesc());
+        assertNull(d.beneficiaryId, "Anita Devi must NOT match Pooja Devi on shared surname 'Devi'");
+        assertEquals("Anita Devi", d.beneficiaryName);
+        assertEquals("Sitapur", d.village);
+        assertEquals(3, d.pregnancyMonth);
+
+        // Meanwhile, speaking Pooja Devi herself MUST still match Pooja Devi cleanly
+        Draft dPooja = voiceParser.parse("Sitapur ki Pooja Devi ko chakkar aa raha hai",
+                "hi-IN", beneficiaries.findAllByOrderByIdDesc());
+        assertEquals(pooja.id, dPooja.beneficiaryId);
+        assertEquals("Pooja Devi", dPooja.beneficiaryName);
+    }
+
+    @Test
+    void devanagariVillageBeforeNameExtractsPersonNotVillage() {
+        Draft d = voiceParser.parse("सीतापुर की प्रियंका का नया गर्भ पंजीकरण करना है। 3 महीने का गर्भ है।",
+                "hi-IN", List.of());
+        assertNotNull(d.beneficiaryName);
+        assertTrue(d.beneficiaryName.toLowerCase().contains("priyank"),
+                "Expected Priyanka, got: " + d.beneficiaryName);
+        assertFalse(d.beneficiaryName.toLowerCase().contains("sitapur"),
+                "Village Sitapur must NOT be placed in beneficiaryName");
+        assertEquals(3, d.pregnancyMonth);
+    }
+
     private static byte[] makeMinimalWav(int pcmLen) {
         byte[] wav = new byte[44 + pcmLen];
         wav[0] = 'R'; wav[1] = 'I'; wav[2] = 'F'; wav[3] = 'F';

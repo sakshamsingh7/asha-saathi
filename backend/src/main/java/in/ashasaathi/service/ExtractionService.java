@@ -113,13 +113,19 @@ public class ExtractionService {
             }
         }
 
-        // 3. Match existing beneficiary ID only if verified in DB AND compatible with child/adult context
+        String llmExtractedName = j.hasNonNull("beneficiaryName") ? j.get("beneficiaryName").asText("").trim() : "";
+
+        // 3. Match existing beneficiary ID ONLY if verified in DB, compatible with child/adult context,
+        //    AND the matched person's given name is genuinely supported by the spoken utterance / llmName!
+        //    Prevents Sarvam-105B from hijacking a new person (e.g., "Priyanka" from Sitapur) to an
+        //    unrelated existing resident (e.g., "Pooja Devi" #7 from Sitapur).
         if (j.hasNonNull("matchedBeneficiaryId")) {
             long mid = j.get("matchedBeneficiaryId").asLong(-1);
             Beneficiary matched = byId.get(mid);
             boolean compatible = matched != null && (
                     !isChildContext || "NEWBORN".equals(matched.type) || "CHILD".equals(matched.type));
-            if (compatible) {
+            boolean nameSupported = matched != null && isBeneficiarySupportedByUtterance(matched.name, llmExtractedName, d.rawText);
+            if (compatible && nameSupported) {
                 d.beneficiaryId = matched.id;
                 d.beneficiaryName = matched.name;
                 d.beneficiaryType = matched.type;
@@ -130,24 +136,27 @@ public class ExtractionService {
             }
         }
 
-        // 4. Beneficiary Name — accept Sarvam-105B's clean full name when detached, null, weak guess, or mother-collision
-        if (j.hasNonNull("beneficiaryName")) {
-            String llmName = j.get("beneficiaryName").asText("").trim();
+        // 4. Beneficiary Name — accept Sarvam-105B's clean full name ONLY if supported by rawText
+        //    (blocks LLM hallucinations copying an unrelated DB roster name like "पूजा देवी" when "प्रियंका" was spoken!)
+        if (!llmExtractedName.isBlank()) {
+            boolean llmNameGrounded = isNameGroundedInRawText(llmExtractedName, d.rawText, isChildContext);
             boolean nameCollidesWithMother = isChildContext && d.motherName != null && d.beneficiaryName != null
                     && VisitService.normalizeName(d.beneficiaryName).equals(VisitService.normalizeName(d.motherName));
-            boolean allowOverride = d.beneficiaryName == null
+            boolean allowOverride = llmNameGrounded && (
+                    d.beneficiaryName == null
                     || nameCollidesWithMother
                     || "best-guess".equals(d.matchedBy)
                     || "new-from-sentence".equals(d.matchedBy)
                     || "detached-from-mother".equals(d.matchedBy)
-                    || (forceSarvam && d.beneficiaryId == null);
+                    || (forceSarvam && d.beneficiaryId == null));
 
-            if (!llmName.isBlank() && allowOverride) {
-                d.beneficiaryName = llmName;
+            if (allowOverride) {
+                d.beneficiaryName = llmExtractedName;
                 if (d.beneficiaryId == null) {
                     d.isNewBeneficiary = true;
                     d.matchedBy = "sarvam-new";
                 }
+                d.notes.removeIf(n -> n.contains("list mein nahi hai") || n.startsWith("Naam pakka nahi hai"));
                 d.fieldSource.put("beneficiaryName", "sarvam");
                 usedAny = true;
             }
@@ -251,7 +260,7 @@ public class ExtractionService {
             };
             if (!inRange) return false;
             switch (field) {
-                case "pregnancyMonth" -> { if (d.pregnancyMonth == null) { d.pregnancyMonth = value; d.fieldSource.put(field, "sarvam"); return true; } }
+                case "pregnancyMonth" -> { if (d.pregnancyMonth == null && hasExplicitNumberCue(d.rawText)) { d.pregnancyMonth = value; d.fieldSource.put(field, "sarvam"); return true; } }
                 case "scheduleDay" -> { if (d.scheduleDay == null) { d.scheduleDay = value; d.fieldSource.put(field, "sarvam"); return true; } }
                 case "bpSys" -> { if (d.bpSys == null) { d.bpSys = value; d.fieldSource.put(field, "sarvam"); return true; } }
                 case "bpDia" -> { if (d.bpDia == null) { d.bpDia = value; d.fieldSource.put(field, "sarvam"); return true; } }
@@ -296,5 +305,91 @@ public class ExtractionService {
             }
         }
         return added;
+    }
+
+    /**
+     * Guards against LLM ID hallucinations: a DB beneficiary match is accepted ONLY if the
+     * beneficiary's distinctive given (first) name actually appears in the worker's utterance
+     * (with tight edit distance) or matches the LLM's own extracted beneficiaryName.
+     */
+    static boolean isBeneficiarySupportedByUtterance(String dbName, String llmName, String rawText) {
+        String dbGiven = extractGivenName(dbName);
+        if (dbGiven.isEmpty()) return false;
+
+        // If LLM explicitly extracted a different person's name (e.g. "प्रियंका" vs "पूजा देवी"), reject the ID!
+        String llmGiven = extractGivenName(llmName);
+        if (!llmGiven.isEmpty() && !givenNamesMatch(dbGiven, llmGiven)) {
+            return false;
+        }
+
+        // Verify the DB given name (or close phonetic variant) actually appears in rawText
+        if (rawText == null || rawText.isBlank()) return !llmGiven.isEmpty() && givenNamesMatch(dbGiven, llmGiven);
+        String normRaw = VisitService.normalizeName(rawText);
+        for (String tok : normRaw.split(" ")) {
+            String stem = Transliteration.stripNameSuffix(tok);
+            if (stem.length() < 3 || VoiceParser.GENERIC_SURNAMES.contains(stem)) continue;
+            if (givenNamesMatch(dbGiven, stem)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Checks that an LLM-proposed beneficiaryName actually occurs in the worker's spoken/typed rawText
+     * (or is "Baby of <Mother>" in a newborn/child visit where <Mother> occurs in rawText).
+     */
+    static boolean isNameGroundedInRawText(String candidateName, String rawText, boolean isChildContext) {
+        if (candidateName == null || candidateName.isBlank()) return false;
+        if (rawText == null || rawText.isBlank()) return true; // direct unit tests without rawText
+        String normCand = VisitService.normalizeName(candidateName);
+        if (isChildContext && normCand.startsWith("baby of ")) {
+            String momPart = normCand.substring("baby of ".length()).trim();
+            return isBeneficiarySupportedByUtterance(momPart, momPart, rawText);
+        }
+        String given = extractGivenName(candidateName);
+        if (given.isEmpty()) return false;
+        String normRaw = VisitService.normalizeName(rawText);
+        for (String tok : normRaw.split(" ")) {
+            String stem = Transliteration.stripNameSuffix(tok);
+            if (stem.length() < 3 || VoiceParser.GENERIC_SURNAMES.contains(stem)) continue;
+            if (givenNamesMatch(given, stem)) return true;
+        }
+        return false;
+    }
+
+    private static String extractGivenName(String fullName) {
+        if (fullName == null || fullName.isBlank()) return "";
+        String norm = VisitService.normalizeName(fullName);
+        for (String part : norm.split(" ")) {
+            String stem = Transliteration.stripNameSuffix(part);
+            if (stem.length() >= 3 && !VoiceParser.GENERIC_SURNAMES.contains(stem)) {
+                return stem;
+            }
+        }
+        return "";
+    }
+
+    private static boolean givenNamesMatch(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        if (a.equals(b)) return true;
+        if (a.charAt(0) != b.charAt(0)) return false;
+        int tol = Math.min(a.length(), b.length()) <= 4 ? 0 : (Math.min(a.length(), b.length()) <= 6 ? 1 : 2);
+        return VoiceParser.editDistance(a, b) <= tol;
+    }
+
+    private static boolean hasExplicitNumberCue(String rawText) {
+        if (rawText == null || rawText.isBlank()) return false;
+        String rom = Transliteration.romanise(rawText).toLowerCase(Locale.ROOT);
+        if (rom.matches(".*\d.*")) return true;
+        String padded = " " + rom.replaceAll("[^a-z]", " ") + " ";
+        for (String w : new String[]{
+                " ek ", " do ", " teen ", " tin ", " char ", " chaar ", " panch ", " paanch ",
+                " chhe ", " chha ", " saat ", " sat ", " aath ", " ath ", " nau ", " nav ", " das ",
+                " pahla ", " pehla ", " dusra ", " teesra ", " tisra ", " chautha ", " panchva ", " chhatha ", " satva ", " athva ", " nauva ",
+                " one ", " two ", " three ", " four ", " five ", " six ", " seven ", " eight ", " nine ", " ten ",
+                " first ", " second ", " third ", " fourth ", " fifth ", " sixth ", " seventh ", " eighth ", " ninth "
+        }) {
+            if (padded.contains(w)) return true;
+        }
+        return false;
     }
 }

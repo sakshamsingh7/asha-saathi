@@ -49,7 +49,8 @@ public class SarvamAssist {
               * Set matchedBeneficiaryId ONLY if THIS exact child/baby already exists in the registered list (NEVER set matchedBeneficiaryId to the mother's ID for a baby visit!).
               * If the utterance also mentions a symptom about the mother during a baby visit, put it ONLY in motherSeparateNote (never in the baby's symptoms).
             - If the utterance is about a pregnant woman / ANC / registration of a woman:
-              * Set beneficiaryType to "PREGNANT", matchedBeneficiaryId if she is already in the list, and extract pregnancyMonth, village, age, vitals.
+              * Set beneficiaryType to "PREGNANT" and extract beneficiaryName, pregnancyMonth (ONLY if a number is explicitly spoken!), village, age, vitals.
+              * STRICT EXISTING-RECORD MATCHING RULE: NEVER set matchedBeneficiaryId just because the village, gender, or surname ("Devi", "Sharma", "Verma", "Kumar") matches an existing row! Set matchedBeneficiaryId ONLY when the EXACT SAME FIRST/GIVEN NAME is spoken in the statement. If the worker says "Sitapur ki Priyanka" and the DB only has "Pooja Devi" in Sitapur, matchedBeneficiaryId MUST be omitted/null and beneficiaryName MUST be "प्रियंका" / "Priyanka"!
 
             Allowed keys:
             matchedBeneficiaryId (integer, ONLY if exact existing person in DB roster)
