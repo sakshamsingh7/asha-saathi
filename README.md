@@ -152,18 +152,6 @@ ASHA Saathi includes an embedded **Track 8 Voice Lab** (`/api/bulbul/*`) and com
 
 ---
 
-## 60-Second Judge Walkthrough (Live App)
-
-Open **https://asha-saathi-saph.onrender.com** (no login needed):
-
-1. **Instant RED Alert via Bolkar Shuffling Guide:** Open **Bolkar** → observe the boot-shuffled **Try saying (High-Risk Demo X/10)** card → tap **Try this** (or speak `"Rampur ke Suresh ko seene me dard hai"` / `"Sitapur ki Rekha ko pet me dard hai"`) → see the pulsing **RED DANGER ALERT**, hear the **Hindi voice read-back**, and tap **Confirm & Refer to ANM / PHC**.
-2. **Mother–Newborn Linking & Lifecycle Transition:** Log `"Rampur ki Neha Sharma ka 7va mahina hai, BP 126/82 aur vajan 58 kg"`, then `"Rampur ki Neha Sharma ne 3 din pehle hospital mein bete Vivaan ko janm diya, bachche ka vajan 2.9 kg hai aur maa ko halka chakkar aa raha hai"` → verify on **Ghar** that Neha transitioned `PREGNANT` → `POSTNATAL`, Vivaan is a linked separate row, and Neha's dizziness note stayed on Neha's profile.
-3. **Live Camera / Upload Document AI:** On **Bolkar**, tap **Take Photo** (live viewfinder with framing guide + flip) or **Upload Photo / PDF** to scan a paper MCP card via `sarvam-vision-v1`.
-4. **UIP Norms & Voice Q&A:** Open **Aaj** to view UIP/HBNC norm badges, then tap **Bolkar Poochhiye** and ask *"Is mahine mera kitna hisaab bana?"* or *"Kitni high risk hain?"*.
-5. **Hisaab Export-and-Reset + Voice Lab:** Open **Hisaab** → click **Download ANM Claim Sheet (CSV) & Reset** → watch the `.csv` download, pending sheet reset to `₹0 pending`, and the batch appear under **Exported & Shared Records** with **Re-download CSV**. Finally, inspect **Voice Lab** (3-speaker compare, Script Coach, Model Arena, CSV/MD exports).
-
----
-
 ## REST API Overview (45 Endpoints)
 
 | Group | Endpoints |
